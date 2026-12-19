@@ -1,0 +1,6 @@
+/usr/local/bin/catconflict                      --  gen_context(system_u:object_r:catconflict_exec_t,s0)
+/etc/catconflict(/.*)?                              gen_context(system_u:object_r:catconflict_etc_t,s0)
+/etc/catconflict/tls(/.*)?                          gen_context(system_u:object_r:catconflict_cert_t,s0)
+/var/lib/catconflict(/.*)?                          gen_context(system_u:object_r:catconflict_var_lib_t,s0)
+/usr/lib/systemd/system/catconflict.*           --  gen_context(system_u:object_r:catconflict_unit_file_t,s0)
+/etc/systemd/system/catconflict.*               --  gen_context(system_u:object_r:catconflict_unit_file_t,s0)

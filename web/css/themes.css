@@ -1,0 +1,144 @@
+/* Themes: each one only sets colour variables. The accent colour can also
+   be overridden from Settings (it sets --accent* inline on <html>). */
+
+html {
+  --bg-deep: #1c0f2e;
+  --ink: #fff;
+  --scrim: rgba(28, 12, 44, 0.55);
+  --panel: #fff6e5;
+  --panel-ink: #3a2240;
+  --panel-edge: #7a4a2a;
+  --card: #ffe9c2;
+  --card-sel: #ffd98a;
+  --input: #fffaf0;
+  --title: #e8473d;
+  --title-shadow: #7a1a10;
+  --btn-top: #fff3cf;
+  --btn-bottom: #ffd98a;
+  --btn-edge: #9a5a1a;
+  --btn-ink: #5a2a10;
+  --accent-top: #ffa65e;
+  --accent: #ff7b1c;
+  --accent-edge: #9a3a00;
+  --focus: #3fb8ff;
+  --hud: rgba(58, 30, 70, 0.88);
+  --hud-ink: #fff;
+  --hud-edge: #ffd23f;
+}
+
+html[data-theme="midnight"] {
+  --bg-deep: #070b1a;
+  --scrim: rgba(5, 8, 25, 0.65);
+  --panel: #1d2340;
+  --panel-ink: #e6ecff;
+  --panel-edge: #5a6ad0;
+  --card: #2a3260;
+  --card-sel: #3a4690;
+  --input: #141a33;
+  --title: #9fb4ff;
+  --title-shadow: #1a2060;
+  --btn-top: #3a4690;
+  --btn-bottom: #2a3270;
+  --btn-edge: #121840;
+  --btn-ink: #e6ecff;
+  --accent-top: #a58bff;
+  --accent: #7a5cff;
+  --accent-edge: #3a1a9a;
+  --focus: #ffd23f;
+  --hud: rgba(15, 20, 45, 0.9);
+  --hud-edge: #7a8cff;
+}
+
+html[data-theme="candy"] {
+  --bg-deep: #3a0a3a;
+  --scrim: rgba(80, 10, 60, 0.45);
+  --panel: #fff0f8;
+  --panel-ink: #6a1a5a;
+  --panel-edge: #ff5fa2;
+  --card: #ffd6ec;
+  --card-sel: #ffb0d8;
+  --input: #fff;
+  --title: #ff3c9a;
+  --title-shadow: #8a0a4a;
+  --btn-top: #e6fbff;
+  --btn-bottom: #a8ecff;
+  --btn-edge: #2a8ab0;
+  --btn-ink: #0a4a6a;
+  --accent-top: #ff9ad0;
+  --accent: #ff5fa2;
+  --accent-edge: #a0105a;
+  --focus: #5ec8ff;
+  --hud: rgba(120, 20, 90, 0.85);
+  --hud-edge: #ffb0d8;
+}
+
+html[data-theme="desert"] {
+  --bg-deep: #2a1a08;
+  --scrim: rgba(60, 35, 10, 0.5);
+  --panel: #fbf0d6;
+  --panel-ink: #4a3010;
+  --panel-edge: #b8862e;
+  --card: #f3dfae;
+  --card-sel: #e8c87a;
+  --input: #fffaf0;
+  --title: #1f5fa8;
+  --title-shadow: #0a2a5a;
+  --btn-top: #f7e2a8;
+  --btn-bottom: #e0b85a;
+  --btn-edge: #7a5a12;
+  --btn-ink: #4a3010;
+  --accent-top: #4a90d8;
+  --accent: #1f5fa8;
+  --accent-edge: #0a2a5a;
+  --focus: #f4c542;
+  --hud: rgba(70, 45, 15, 0.88);
+  --hud-edge: #f4c542;
+}
+
+html[data-theme="jungle"] {
+  --bg-deep: #0a2010;
+  --scrim: rgba(10, 35, 15, 0.5);
+  --panel: #eef8e0;
+  --panel-ink: #1f3a10;
+  --panel-edge: #3f7f2a;
+  --card: #d6efb8;
+  --card-sel: #b8e08a;
+  --input: #fbfff4;
+  --title: #2f8a2a;
+  --title-shadow: #0a3a0a;
+  --btn-top: #e8f8c8;
+  --btn-bottom: #b8e07a;
+  --btn-edge: #3f6a12;
+  --btn-ink: #1f3a10;
+  --accent-top: #ffc46b;
+  --accent: #f08a24;
+  --accent-edge: #7a3a00;
+  --focus: #ff5fa2;
+  --hud: rgba(20, 50, 20, 0.88);
+  --hud-edge: #b8e07a;
+}
+
+html[data-theme="high-contrast"] {
+  --bg-deep: #000;
+  --scrim: rgba(0, 0, 0, 0.8);
+  --panel: #000;
+  --panel-ink: #fff;
+  --panel-edge: #fff;
+  --card: #1a1a1a;
+  --card-sel: #333;
+  --input: #000;
+  --title: #ffe600;
+  --title-shadow: #000;
+  --btn-top: #000;
+  --btn-bottom: #000;
+  --btn-edge: #fff;
+  --btn-ink: #fff;
+  --accent-top: #ffe600;
+  --accent: #ffe600;
+  --accent-edge: #fff;
+  --focus: #00e5ff;
+  --hud: #000;
+  --hud-ink: #fff;
+  --hud-edge: #ffe600;
+}
+html[data-theme="high-contrast"] .btn.primary, html[data-theme="high-contrast"] .tab.active, html[data-theme="high-contrast"] .diff.active { color: #000; }

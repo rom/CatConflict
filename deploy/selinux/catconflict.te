@@ -1,0 +1,122 @@
+# SELinux policy module for the Cat Conflict server.
+# Build and install: deploy/selinux/build.sh   (needs selinux-policy-devel)
+#
+# One confined domain, catconflict_t, entered when systemd starts
+# /usr/local/bin/catconflict (catconflict_exec_t). It may:
+#   * bind (never connect to) its port: the default 8080 is already
+#     http_cache_port_t in the reference policy; other ports are labelled
+#     catconflict_port_t by build.sh. The http ports 80/443 (http_port_t)
+#     are allowed too
+#   * read its configuration (catconflict_etc_t) and TLS files
+#     (catconflict_cert_t)
+#   * manage its state directory (catconflict_var_lib_t: the score
+#     table, ACME webroot)
+# It may not execute anything (only its own entrypoint, by systemd), make
+# outbound connections, read home directories or other services' data.
+policy_module(catconflict, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type catconflict_t;
+type catconflict_exec_t;
+init_daemon_domain(catconflict_t, catconflict_exec_t)
+
+type catconflict_etc_t;
+files_config_file(catconflict_etc_t)
+
+type catconflict_cert_t;
+files_type(catconflict_cert_t)
+
+type catconflict_var_lib_t;
+files_type(catconflict_var_lib_t)
+
+# semanage port -a -t catconflict_port_t -p tcp 9090   (build.sh -p 9090 does it)
+type catconflict_port_t;
+corenet_port(catconflict_port_t)
+
+type catconflict_unit_file_t;
+# refpolicy (Debian) calls it init_unit_file, Fedora/RHEL systemd_unit_file
+ifdef(`init_unit_file',`
+	init_unit_file(catconflict_unit_file_t)
+',`
+	systemd_unit_file(catconflict_unit_file_t)
+')
+
+########################################
+# Process
+########################################
+
+# signals between its own threads (Go runtime), lowering rlimits, the
+# built-in sandbox (capget/capset on itself, no_new_privs, seccomp, Landlock)
+allow catconflict_t self:process { signal_perms getsched setrlimit getcap setcap };
+allow catconflict_t self:fifo_file rw_fifo_file_perms;
+allow catconflict_t self:unix_stream_socket create_stream_socket_perms;
+allow catconflict_t self:unix_dgram_socket create_socket_perms;
+
+# Only used with the optional CAP_NET_BIND_SERVICE in the unit (port 80/443).
+allow catconflict_t self:capability net_bind_service;
+# The server never needs these; keep the audit log quiet when it probes
+# (e.g. the sandbox's bounding-set and secure-bits calls).
+dontaudit catconflict_t self:capability { setpcap setuid setgid dac_override dac_read_search sys_admin sys_resource };
+
+########################################
+# Network: listen only
+########################################
+
+allow catconflict_t self:tcp_socket { create_stream_socket_perms };
+corenet_tcp_bind_generic_node(catconflict_t)
+allow catconflict_t catconflict_port_t:tcp_socket name_bind;
+# -port 443 and -http-redirect-port 80
+corenet_tcp_bind_http_port(catconflict_t)
+# the default -port 8080 is http_cache_port_t
+corenet_tcp_bind_http_cache_port(catconflict_t)
+# Intentionally absent: any name_connect permission. The server makes no
+# outbound connections, so it cannot be used to reach other hosts or
+# services even when compromised.
+
+########################################
+# Files
+########################################
+
+read_files_pattern(catconflict_t, catconflict_etc_t, catconflict_etc_t)
+list_dirs_pattern(catconflict_t, catconflict_etc_t, catconflict_etc_t)
+
+read_files_pattern(catconflict_t, catconflict_cert_t, catconflict_cert_t)
+read_lnk_files_pattern(catconflict_t, catconflict_cert_t, catconflict_cert_t)
+list_dirs_pattern(catconflict_t, catconflict_cert_t, catconflict_cert_t)
+
+manage_files_pattern(catconflict_t, catconflict_var_lib_t, catconflict_var_lib_t)
+manage_dirs_pattern(catconflict_t, catconflict_var_lib_t, catconflict_var_lib_t)
+files_var_lib_filetrans(catconflict_t, catconflict_var_lib_t, { dir file })
+files_search_var_lib(catconflict_t)
+files_search_etc(catconflict_t)
+
+# no execution of its own files
+neverallow catconflict_t { catconflict_etc_t catconflict_cert_t catconflict_var_lib_t }:file { execute execute_no_trans entrypoint };
+neverallow catconflict_t { catconflict_etc_t catconflict_cert_t }:file { write append create unlink rename };
+neverallow catconflict_t catconflict_port_t:tcp_socket name_connect;
+
+########################################
+# System
+########################################
+
+# /proc/self, /proc/sys/net/core/somaxconn (read by Go's net package),
+# /sys/kernel/mm/transparent_hugepage (Go runtime), time zones, MIME table
+kernel_read_system_state(catconflict_t)
+kernel_read_kernel_sysctls(catconflict_t)
+kernel_read_net_sysctls(catconflict_t)
+dev_read_sysfs(catconflict_t)
+dev_read_urand(catconflict_t)
+dev_rw_null(catconflict_t)
+fs_getattr_all_fs(catconflict_t)
+files_read_etc_files(catconflict_t)
+miscfiles_read_localization(catconflict_t)
+logging_send_syslog_msg(catconflict_t)
+
+optional_policy(`
+	# certificates in the system store (only when configured to read
+	# /etc/pki or /etc/ssl directly)
+	miscfiles_read_generic_certs(catconflict_t)
+')

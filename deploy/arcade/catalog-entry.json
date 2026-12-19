@@ -1,0 +1,57 @@
+{
+  "id": "cat-conflict",
+  "title": "Cat Conflict",
+  "tagline": "Paws. Claws. Total war.",
+  "description": "40 levels of feline tower defense: lead the tabby, ginger, black, white, grey, iron, calico or egyptian cat clan against waves of rival cats, with a big-cat boss every 10 levels (leopards, cheetahs, lynx, pumas, jaguars, panthers, tigers and lions) and a megaboss at level 40. Six difficulties from Super Easy to Insane, XP, stamina and strength that grow with every level you win, and a demo mode.",
+  "genre": "Tower defense",
+  "color": "#ff8a3d",
+  "cover": "cat-conflict.jpg",
+  "players": "1",
+  "tags": ["tower defense", "40 levels", "6 difficulties", "bosses"],
+  "command": "catconflict",
+  "args": [
+    "-listen", "{address}",
+    "-port", "{port}",
+    "-data-dir", "{data}",
+    "-trusted-proxies", "127.0.0.1/32,::1/128"
+  ],
+  "healthPath": "/healthz",
+  "nativeGamepad": true,
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all&limit=50"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    { "keys": "Mouse / touch", "action": "Build and upgrade towers" },
+    { "keys": "Arrows / WASD", "action": "Move the hero cat" },
+    { "keys": "Space", "action": "Hero special ability" },
+    { "keys": "Q / E", "action": "Cycle build spots" },
+    { "keys": "1-8", "action": "Build a tower" },
+    { "keys": "U / X", "action": "Upgrade / sell the selected tower" },
+    { "keys": "N", "action": "Call the next wave" },
+    { "keys": "F", "action": "Fast forward" },
+    { "keys": "Esc / P", "action": "Pause menu" }
+  ],
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "Space",
+    "b": "KeyN",
+    "x": "KeyU",
+    "y": "KeyF",
+    "start": "KeyP",
+    "select": "Escape"
+  },
+  "source": {
+    "repo": "https://github.com/rom/CatConflict",
+    "build": "make build",
+    "install": ["bin/catconflict:catconflict"]
+  }
+}
