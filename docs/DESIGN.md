@@ -18,6 +18,7 @@ lists. This document explains how the pieces fit together.
 │   ├─ audio.js       ── WebAudio synth: music + 63 sound effects │
 │   ├─ input.js       ── keyboard bindings, gamepads, menu nav    │
 │   ├─ settings.js / profile.js ── localStorage                   │
+│   ├─ i18n.js + lang/ ── translations: English, Swedish          │
 │   └─ api.js / arcade.js ── server API, arcade-launcher bridge   │
 └───────────────▲─────────────────────────────────────────────────┘
                 │ HTTPS/HTTP: static files, GET/POST /api/…
@@ -203,6 +204,46 @@ when the tab is hidden.
   accent colour, interface scale, reduced motion, screen shake and FPS
   display. The interface is sized in `rem` from a viewport-based root
   font size, so it scales from phones to 4K.
+
+### Languages (i18n)
+
+All user-visible text goes through `t(key, {vars})` from `js/i18n.js`:
+
+* **UI strings** live in `js/lang/en.js` (the reference) and one file per
+  language (`js/lang/sv.js`). Values use `{name}` placeholders; lists
+  (result titles, tips, world-intro lines) are one entry with lines
+  separated by `|`, read with `tl()`.
+* **Game data** (clan, invader and boss names, blurbs, titles and quotes,
+  the 40 level names, difficulties, worlds, key actions, themes and rank
+  titles) keep their English text in the data modules. `i18n.js` snapshots
+  it at start-up (`DATA_EN`) and, on every language change, relabels those
+  objects in place from the dictionary (`clan.tabby.name`, `boss.lion.quote`,
+  `level.17`, `rank.3`…). The rest of the code keeps reading
+  `CLANS.tabby.name`; levels expose `name` as a getter.
+* **Static HTML** carries `data-i18n` (text), `data-i18n-title`,
+  `data-i18n-placeholder` and `data-i18n-aria` attributes, applied by
+  `applyDom()`.
+* **Canvas text** (floating battle texts, signposts, the castle's label,
+  the milk tanks) uses `t()` too; the cached level backgrounds include the
+  language in their cache key, and long translations are squeezed to fit.
+* Numbers go through `num()` (`toLocaleString` for the language), so
+  Swedish shows `12 345`.
+* Missing keys fall back to English, then to the key, with one console
+  warning, so a half-done translation never breaks the game.
+
+Choosing the language: `settings.language` (`auto` by default) →
+`navigator.languages` → the server's `defaultLanguage` (sent in
+`/api/config` together with the list of `languages`) → English. Switching
+calls `setLang()`, which relabels the data, re-applies the HTML and tells
+`main.js` to redraw whatever screen is open — no reload needed.
+
+`scripts/check-i18n.mjs` (`make check-i18n`, part of `make all`) loads the
+real modules in Node and fails if a language lacks a key, has an unknown
+one, or differs from English in its `{placeholders}` or number of `|`
+lines; it also checks that every literal key used in the code and the HTML
+exists. **Adding a language** = copy `lang/sv.js` to `lang/xx.js`,
+translate the values, add it to `LANGS` and `DICTS` in `i18n.js` and to
+`rules.Languages` in Go, then run `make check-i18n`.
 
 ### Screens and modes
 

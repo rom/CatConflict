@@ -14,27 +14,27 @@
 </head>
 <body>
 <div id="app">
-  <canvas id="stage" aria-label="Cat Conflict battlefield"></canvas>
+  <canvas id="stage" aria-label="Cat Conflict battlefield" data-i18n-aria="hud.stage"></canvas>
 
   <!-- in-game HUD -->
   <div id="hud" class="hud" hidden>
     <div class="hud-top">
-      <div class="pill" title="Lives"><span class="ico">❤️</span><b id="hud-lives">20</b></div>
-      <div class="pill" title="Fish (money)"><span class="ico">🐟</span><b id="hud-gold">0</b></div>
-      <div class="pill" title="Wave"><span class="ico">🚩</span><b id="hud-wave">0/0</b></div>
-      <div class="pill wide" title="Score"><span class="ico">⭐</span><b id="hud-score">0</b></div>
+      <div class="pill" title="Lives" data-i18n-title="hud.lives"><span class="ico">❤️</span><b id="hud-lives">20</b></div>
+      <div class="pill" title="Fish (money)" data-i18n-title="hud.fish"><span class="ico">🐟</span><b id="hud-gold">0</b></div>
+      <div class="pill" title="Wave" data-i18n-title="hud.wave"><span class="ico">🚩</span><b id="hud-wave">0/0</b></div>
+      <div class="pill wide" title="Score" data-i18n-title="hud.score"><span class="ico">⭐</span><b id="hud-score">0</b></div>
       <div class="hud-title" id="hud-level"></div>
       <div class="hud-buttons">
-        <button class="hbtn" id="btn-speed" title="Speed (F)">1×</button>
-        <button class="hbtn" id="btn-mute" title="Mute (M)">🔊</button>
-        <button class="hbtn" id="btn-pause" title="Pause (P / Esc)">⏸</button>
+        <button class="hbtn" id="btn-speed" title="Speed (F)" data-i18n-title="hud.speed">1×</button>
+        <button class="hbtn" id="btn-mute" title="Mute (M)" data-i18n-title="hud.mute">🔊</button>
+        <button class="hbtn" id="btn-pause" title="Pause (P / Esc)" data-i18n-title="hud.pause">⏸</button>
       </div>
     </div>
     <div id="bossbar" class="bossbar" hidden>
       <div class="bossname" id="boss-name"></div>
       <div class="bosstrack"><div class="bossfill" id="boss-fill"></div></div>
     </div>
-    <button id="btn-wave" class="wavebtn" title="Next wave (N)"><span class="wv-ico">⚔️</span><span id="wave-label">Start!</span><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" id="wave-ring"/></svg></button>
+    <button id="btn-wave" class="wavebtn" title="Next wave (N)" data-i18n-title="hud.nextWave"><span class="wv-ico">⚔️</span><span id="wave-label">Start!</span><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" id="wave-ring"/></svg></button>
     <div class="hero-card" id="hero-card">
       <canvas id="hero-portrait" width="96" height="96"></canvas>
       <div class="hero-info">
@@ -42,12 +42,12 @@
         <div class="hero-bar"><div id="hero-hp"></div></div>
         <div class="hero-stats" id="hero-stats"></div>
       </div>
-      <button class="ability" id="btn-ability" title="Claw Fury (Space)">🐾<span id="ability-cd"></span></button>
+      <button class="ability" id="btn-ability" title="Claw Fury (Space)" data-i18n-title="hud.ability">🐾<span id="ability-cd"></span></button>
     </div>
     <div id="buildmenu" class="buildmenu" hidden></div>
     <div id="towermenu" class="towermenu" hidden></div>
     <div id="toast" class="toast" hidden></div>
-    <div id="demo-tag" class="demo-tag" hidden>DEMO · press any key</div>
+    <div id="demo-tag" class="demo-tag" data-i18n="hud.demoTag" hidden>DEMO · press any key</div>
     <div id="fps" class="fps" hidden></div>
   </div>
 
@@ -55,35 +55,36 @@
   <div id="screens">
     <section class="screen" id="scr-title" hidden>
       <div class="logo">
-        <div class="logo-top">Cat</div>
-        <div class="logo-bottom">Conflict</div>
-        <div class="logo-sub">Paws. Claws. Total war.</div>
+        <div class="logo-top" data-i18n="logo.top">Cat</div>
+        <div class="logo-bottom" data-i18n="logo.bottom">Conflict</div>
+        <div class="logo-sub" data-i18n="logo.sub">Paws. Claws. Total war.</div>
       </div>
       <nav class="menu" id="title-menu">
-        <button class="btn big primary" data-act="play">▶ Play</button>
-        <button class="btn" data-act="map">🗺️ Level map</button>
-        <button class="btn" data-act="top10">🏆 Top 10</button>
-        <button class="btn" data-act="settings">⚙️ Settings</button>
-        <button class="btn" data-act="howto">📖 How to play</button>
-        <button class="btn" data-act="demo">🎬 Demo</button>
-        <button class="btn" data-act="quit" hidden>⏏ Back to arcade</button>
+        <button class="btn big primary" data-act="play" data-i18n="menu.play">▶ Play</button>
+        <button class="btn" data-act="map" data-i18n="menu.map">🗺️ Level map</button>
+        <button class="btn" data-act="top10" data-i18n="menu.top10">🏆 Top 10</button>
+        <button class="btn" data-act="settings" data-i18n="menu.settings">⚙️ Settings</button>
+        <button class="btn" data-act="howto" data-i18n="menu.howto">📖 How to play</button>
+        <button class="btn" data-act="demo" data-i18n="menu.demo">🎬 Demo</button>
+        <button class="btn" data-act="quit" data-i18n="menu.quit" hidden>⏏ Back to arcade</button>
       </nav>
       <div class="motd" id="motd" hidden></div>
       <div class="profile-chip" id="profile-chip"></div>
+      <button class="btn small lang-btn" id="btn-lang" type="button" title="Language" data-i18n-title="set.language">🌐</button>
       <div class="version" id="version"></div>
     </section>
 
     <section class="screen panel-screen" id="scr-profile" hidden>
       <div class="panel">
-        <h1>Choose your clan</h1>
-        <p class="lead">Every commander belongs to a clan. Your clan's towers fight 15% harder, and your hero wears its colours.</p>
+        <h1 data-i18n="profile.title">Choose your clan</h1>
+        <p class="lead" data-i18n="profile.lead">Every commander belongs to a clan. Your clan's towers fight 15% harder, and your hero wears its colours.</p>
         <div class="clans" id="clan-grid"></div>
-        <label class="field">Commander name
-          <input id="profile-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Captain Whiskers">
+        <label class="field"><span data-i18n="profile.name">Commander name</span>
+          <input id="profile-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Captain Whiskers" data-i18n-placeholder="hero.default">
         </label>
         <div class="row">
-          <button class="btn" data-act="back">← Back</button>
-          <button class="btn primary" data-act="profile-ok">Let's go!</button>
+          <button class="btn" data-act="back" data-i18n="btn.back">← Back</button>
+          <button class="btn primary" data-act="profile-ok" data-i18n="profile.ok">Let's go!</button>
         </div>
       </div>
     </section>
@@ -91,7 +92,7 @@
     <section class="screen panel-screen" id="scr-map" hidden>
       <div class="panel wide">
         <div class="map-head">
-          <h1 id="map-title">Level map</h1>
+          <h1 id="map-title" data-i18n="map.title">Level map</h1>
           <div class="map-stats" id="map-stats"></div>
         </div>
         <div class="tabs" id="world-tabs"></div>
@@ -99,23 +100,23 @@
         <div class="level-info" id="level-info"></div>
         <div class="diffs" id="diff-row"></div>
         <div class="row">
-          <button class="btn" data-act="title">← Title</button>
-          <button class="btn primary big" data-act="start" id="btn-start">⚔️ Defend!</button>
+          <button class="btn" data-act="title" data-i18n="map.toTitle">← Title</button>
+          <button class="btn primary big" data-act="start" id="btn-start" data-i18n="map.start">⚔️ Defend!</button>
         </div>
       </div>
     </section>
 
     <section class="screen panel-screen" id="scr-pause" hidden>
       <div class="panel narrow">
-        <h1>Paws-ed</h1>
+        <h1 data-i18n="pause.title">Paws-ed</h1>
         <p class="lead" id="pause-info"></p>
         <nav class="menu">
-          <button class="btn primary" data-act="resume">▶ Resume</button>
-          <button class="btn" data-act="restart">↻ Restart level</button>
-          <button class="btn" data-act="settings">⚙️ Settings</button>
-          <button class="btn" data-act="howto">📖 How to play</button>
-          <button class="btn" data-act="endrun">🏁 End run &amp; save score</button>
-          <button class="btn" data-act="tomap">🗺️ Level map</button>
+          <button class="btn primary" data-act="resume" data-i18n="pause.resume">▶ Resume</button>
+          <button class="btn" data-act="restart" data-i18n="pause.restart">↻ Restart level</button>
+          <button class="btn" data-act="settings" data-i18n="menu.settings">⚙️ Settings</button>
+          <button class="btn" data-act="howto" data-i18n="menu.howto">📖 How to play</button>
+          <button class="btn" data-act="endrun" data-i18n="pause.endrun">🏁 End run &amp; save score</button>
+          <button class="btn" data-act="tomap" data-i18n="menu.map">🗺️ Level map</button>
         </nav>
       </div>
     </section>
@@ -128,10 +129,10 @@
         <div class="result-lines" id="result-lines"></div>
         <div class="gains" id="result-gains"></div>
         <form class="submit" id="submit-form" hidden>
-          <label class="field">Name for the Top 10
+          <label class="field"><span data-i18n="result.nameLabel">Name for the Top 10</span>
             <input id="submit-name" maxlength="16" autocomplete="off" spellcheck="false" required>
           </label>
-          <button class="btn primary" type="submit" id="submit-btn">🏆 Submit score</button>
+          <button class="btn primary" type="submit" id="submit-btn" data-i18n="result.submit">🏆 Submit score</button>
           <div class="submit-msg" id="submit-msg"></div>
         </form>
         <nav class="menu row" id="result-menu"></nav>
@@ -140,25 +141,25 @@
 
     <section class="screen panel-screen" id="scr-top10" hidden>
       <div class="panel">
-        <h1>🏆 Top 10</h1>
+        <h1 data-i18n="menu.top10">🏆 Top 10</h1>
         <div class="tabs" id="top-tabs"></div>
         <ol class="toplist" id="toplist"></ol>
-        <div class="row"><button class="btn primary" data-act="back">← Back</button></div>
+        <div class="row"><button class="btn primary" data-act="back" data-i18n="btn.back">← Back</button></div>
       </div>
     </section>
 
     <section class="screen panel-screen" id="scr-settings" hidden>
       <div class="panel wide">
-        <h1>⚙️ Settings</h1>
+        <h1 data-i18n="menu.settings">⚙️ Settings</h1>
         <div class="tabs" id="set-tabs">
-          <button class="tab active" data-tab="controls">Controls</button>
-          <button class="tab" data-tab="audio">Audio</button>
-          <button class="tab" data-tab="look">Look</button>
-          <button class="tab" data-tab="game">Gameplay</button>
-          <button class="tab" data-tab="profile">Profile</button>
+          <button class="tab active" data-tab="controls" data-i18n="set.tab.controls">Controls</button>
+          <button class="tab" data-tab="audio" data-i18n="set.tab.audio">Audio</button>
+          <button class="tab" data-tab="look" data-i18n="set.tab.look">Look</button>
+          <button class="tab" data-tab="game" data-i18n="set.tab.game">Gameplay</button>
+          <button class="tab" data-tab="profile" data-i18n="set.tab.profile">Profile</button>
         </div>
         <div class="set-body" id="set-body"></div>
-        <div class="row"><button class="btn primary" data-act="back">← Done</button></div>
+        <div class="row"><button class="btn primary" data-act="back" data-i18n="btn.done">← Done</button></div>
       </div>
     </section>
 
@@ -168,13 +169,13 @@
 
     <section class="screen" id="scr-cutscene" hidden>
       <div class="cut-caption" id="cut-caption"></div>
-      <div class="cut-hint">Click / Enter to continue</div>
-      <button class="btn small skip" data-act="skip">Skip ▶▶</button>
+      <div class="cut-hint" data-i18n="cut.hint">Click / Enter to continue</div>
+      <button class="btn small skip" data-act="skip" data-i18n="cut.skip">Skip ▶▶</button>
     </section>
   </div>
 
-  <div id="rotate-hint" class="rotate-hint" hidden>↻ Turn your device sideways for the best view</div>
-  <div id="loading" class="loading">Herding cats…</div>
+  <div id="rotate-hint" class="rotate-hint" data-i18n="rotate" hidden>↻ Turn your device sideways for the best view</div>
+  <div id="loading" class="loading" data-i18n="loading">Herding cats…</div>
 </div>
 </body>
 </html>

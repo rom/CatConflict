@@ -6,6 +6,7 @@
 import { W, H } from '../config.js';
 import { shade, alpha, ellipse, roundRect, radial, linear, hash, star } from './paint.js';
 import { rng } from '../rng.js';
+import { t as tr } from '../i18n.js';
 
 export const THEMES = {
   1: { ground: '#7cb85a', ground2: '#5f9c45', road: '#c9a46c', roadEdge: '#8a6a3c', roadDetail: '#b08a52', sky: '#a8dcff' },
@@ -243,7 +244,7 @@ function roads(ctx, lv) {
   // the entrance: a scrappy gang sign where the invaders come in
   for (const road of lv.roads) {
     const p = road.points.find((q) => q.x > 20) || road.points[0];
-    signpost(ctx, Math.max(40, p.x + 20), p.y - 62, 'PRIDE →', '#7a2e1a');
+    signpost(ctx, Math.max(40, p.x + 20), p.y - 62, tr('sign.pride'), '#7a2e1a');
   }
 }
 
@@ -262,7 +263,7 @@ function signpost(ctx, x, y, text, col) {
   ctx.font = '12px "Lilita One", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, -4);
+  ctx.fillText(text, 0, -4, 54);
   ctx.restore();
 }
 
@@ -309,6 +310,19 @@ function blob(ctx, x, y, rr, col, n, r) {
     ellipse(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, 3, 1.8, a);
     ctx.fill();
   }
+}
+
+/** Text on a prop that reads the right way round on flipped props and
+ * shrinks to fit maxW (translations can be longer than the English). */
+function propText(ctx, p, text, x, y, maxW) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (p.flip) ctx.scale(-1, 1);
+  ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width;
+  if (w > maxW) ctx.scale(maxW / w, 1);
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
 }
 
 function drawProp(ctx, p, world) {
@@ -485,7 +499,7 @@ function drawProp(ctx, p, world) {
       ctx.fill();
       ctx.fillStyle = '#5a2418';
       ctx.font = '12px "Lilita One", sans-serif';
-      ctx.fillText('REX', -10, -40);
+      propText(ctx, p, tr('sign.rex'), 0, -40, 30);
       break;
     }
     case 'laundry':
@@ -530,8 +544,7 @@ function drawProp(ctx, p, world) {
       ctx.stroke();
       ctx.fillStyle = '#3a6ea5';
       ctx.font = '9px "Lilita One", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('TUNA', 0, -19);
+      propText(ctx, p, tr('sign.tuna'), 0, -19, 30);
       break;
     case 'barrel':
       ctx.fillStyle = linear(ctx, 'barrel', -13, 0, 13, 0, [[0, '#7a4a22'], [0.45, '#b77a40'], [1, '#5a3418']]);
@@ -931,7 +944,7 @@ export function drawCastle(ctx, x, y, t, world, damage = 0) {
   ctx.fillStyle = '#5a3a1a';
   ctx.font = '11px "Lilita One", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('FRAGILE: CATS', 0, -56);
+  ctx.fillText(tr('sign.fragile'), 0, -56, 84);
   // flag with a paw print
   const wave = Math.sin(t * 4);
   ctx.strokeStyle = '#5a3a1a';

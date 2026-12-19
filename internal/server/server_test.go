@@ -197,6 +197,7 @@ func TestConfigEndpoint(t *testing.T) {
 		c.DemoIdle = 0
 		c.UnlockAllLevels = true
 		c.DefaultTheme = "candy"
+		c.DefaultLanguage = "sv"
 	})
 	var cc map[string]any
 	res := get(t, ts, "/api/config", &cc)
@@ -204,14 +205,14 @@ func TestConfigEndpoint(t *testing.T) {
 		t.Errorf("cache-control %q", res.Header.Get("Cache-Control"))
 	}
 	for _, k := range []string{"title", "version", "defaultDifficulty", "demoIdle", "unlockAllLevels", "musicVolume",
-		"sfxVolume", "defaultTheme", "exitUrl", "allowScores", "motd", "difficulties"} {
+		"sfxVolume", "defaultTheme", "defaultLanguage", "languages", "exitUrl", "allowScores", "motd", "difficulties"} {
 		if _, ok := cc[k]; !ok {
 			t.Errorf("config lacks %q", k)
 		}
 	}
 	if cc["title"] != "Cat Conflict" || cc["defaultDifficulty"] != "hard" || cc["demoIdle"] != 0.0 ||
 		cc["unlockAllLevels"] != true || cc["musicVolume"] != 70.0 || cc["sfxVolume"] != 80.0 ||
-		cc["defaultTheme"] != "candy" || cc["exitUrl"] != "https://example.org/" || cc["allowScores"] != true ||
+		cc["defaultTheme"] != "candy" || cc["defaultLanguage"] != "sv" || cc["exitUrl"] != "https://example.org/" || cc["allowScores"] != true ||
 		cc["motd"] != "Free catnip on level 7!" {
 		t.Errorf("config: %v", cc)
 	}

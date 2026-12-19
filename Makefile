@@ -5,9 +5,9 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 BIN := bin/catconflict
 PORT ?= 8080
 
-.PHONY: all build test vet fmt check-js run dev clean install selinux release
+.PHONY: all build test vet fmt check-js check-i18n run dev clean install selinux release
 
-all: vet test check-js build
+all: vet test check-js check-i18n build
 
 # static binary: the built-in sandbox needs CGO_ENABLED=0
 build:
@@ -31,6 +31,11 @@ check-js:
 	    node --check "$$f" || exit 1; \
 	  done && echo "check-js: ok"; \
 	else echo "check-js: node not found, skipped"; fi
+
+# every language has exactly the keys and {placeholders} of English
+check-i18n:
+	@if command -v node >/dev/null 2>&1; then node scripts/check-i18n.mjs; \
+	else echo "check-i18n: node not found, skipped"; fi
 
 # run with the embedded client (make run PORT=9000)
 run: build

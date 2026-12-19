@@ -9,54 +9,51 @@ import { paintBackground, drawCastle } from './art/scenery.js';
 import { roundRect, outlinedText, ellipse, star } from './art/paint.js';
 import { BOSSES, CLANS, CAST, heroLook } from './roster.js';
 import { level as getLevel } from './levels.js';
+import { t as tr, tl, getLang } from './i18n.js';
 
 // --- scripts -----------------------------------------------------------------------
 
-function hero(clan) { return { spec: heroLook(clan), name: 'You' }; }
+function hero(clan) { return { spec: heroLook(clan), name: tr('cut.you') }; }
 
 export function scriptFor(kind, n, profile) {
   const clan = profile.clan || 'tabby';
-  const me = profile.name || 'Captain Whiskers';
+  const me = profile.name || tr('hero.default');
   const HERO = hero(clan);
   HERO.name = me;
   if (kind === 'intro') {
     return {
       world: 1, level: 1, music: 'cutscene',
       actors: {
-        mayor: { spec: CAST.mayor, name: 'Mayor Purrkins', x: 520, y: 700, s: 1.6 },
-        granny: { spec: CAST.granny, name: 'Granny Mittens', x: 330, y: 720, s: 1.45 },
+        mayor: { spec: CAST.mayor, name: tr('cast.mayor'), x: 520, y: 700, s: 1.6 },
+        granny: { spec: CAST.granny, name: tr('cast.granny'), x: 330, y: 720, s: 1.45 },
         hero: { ...HERO, x: -200, y: 730, s: 1.7 },
-        tabby: { spec: CLANS.tabby.look, name: 'Tabby', x: 1150, y: 690, s: 1.3, facing: -1 },
-        ginger: { spec: CLANS.ginger.look, name: 'Ginger', x: 1330, y: 720, s: 1.35, facing: -1 },
-        black: { spec: CLANS.black.look, name: 'Hexer', x: 1480, y: 700, s: 1.3, facing: -1 },
-        lion: { spec: BOSSES.lion.look, name: 'Emperor Lionel', x: 2100, y: 640, s: 1.05, facing: -1 },
+        tabby: { spec: CLANS.tabby.look, name: tr('cast.tabby'), x: 1150, y: 690, s: 1.3, facing: -1 },
+        ginger: { spec: CLANS.ginger.look, name: tr('cast.ginger'), x: 1330, y: 720, s: 1.35, facing: -1 },
+        black: { spec: CLANS.black.look, name: tr('cast.hexer'), x: 1480, y: 700, s: 1.3, facing: -1 },
+        lion: { spec: BOSSES.lion.look, name: tr('cast.emperor'), x: 2100, y: 640, s: 1.05, facing: -1 },
       },
       beats: [
-        { cap: 'The sleepy town of Purrington. Population: lots of cats.' },
-        { say: 'granny', text: 'Ahh, a perfect sunbeam, a soft cushion and absolutely nothing to do.', mood: 'happy' },
-        { say: 'mayor', text: 'As mayor, I declare today an official Nap Day. Like yesterday. And tomorrow.', mood: 'happy' },
-        { say: 'tabby', text: 'Hey! That windowsill is OURS, Gingers!' },
-        { say: 'ginger', text: 'Says who? Your tail? Your SILLY tail?', action: 'talk' },
-        { cap: 'Of course, the clans argued. Over sunbeams. Every. Single. Day.' },
+        { cap: tr('cut.intro.1') },
+        { say: 'granny', text: tr('cut.intro.2'), mood: 'happy' },
+        { say: 'mayor', text: tr('cut.intro.3'), mood: 'happy' },
+        { say: 'tabby', text: tr('cut.intro.4') },
+        { say: 'ginger', text: tr('cut.intro.5'), action: 'talk' },
+        { cap: tr('cut.intro.6') },
         { move: { lion: 1150 }, roar: true, shake: 1, sfx: 'roar_mega', music: 'boss' },
-        { say: 'lion', text: 'SILENCE, small fluffballs! I am EMPEROR LIONEL THE MAGNIFICENT!', action: 'roar' },
-        { say: 'lion', text: 'From today every cushion, every sunbeam and every cardboard box belongs to ME and my Grand Pride!', action: 'talk' },
-        { say: 'granny', text: 'Even... the cardboard boxes?!', mood: 'worried', action: 'hurt' },
-        { say: 'lion', text: 'ESPECIALLY the cardboard boxes. Muahaha! My army marches at dawn!', action: 'cheer' },
+        { say: 'lion', text: tr('cut.intro.7'), action: 'roar' },
+        { say: 'lion', text: tr('cut.intro.8'), action: 'talk' },
+        { say: 'granny', text: tr('cut.intro.9'), mood: 'worried', action: 'hurt' },
+        { say: 'lion', text: tr('cut.intro.10'), action: 'cheer' },
         { move: { lion: 2200 }, sfx: 'whoosh' },
         { move: { hero: 780 }, sfx: 'meow' },
-        { say: 'hero', text: `Not so fast. I'm ${me}, and I say the clans stop squabbling and stand TOGETHER.`, mood: 'angry' },
-        { say: 'black', text: 'Tabbies, Gingers, Greys and Hexers... side by side? That\'s bad luck. For HIM.', action: 'cast' },
-        { say: 'hero', text: 'Build towers on the stone pads, call the waves, and guard the Cushion Castle. Let\'s go!', action: 'cheer' },
+        { say: 'hero', text: tr('cut.intro.11', { me }), mood: 'angry' },
+        { say: 'black', text: tr('cut.intro.12'), action: 'cast' },
+        { say: 'hero', text: tr('cut.intro.13'), action: 'cheer' },
       ],
     };
   }
   if (kind === 'world') {
-    const lines = {
-      2: ['The Grand Pride retreats to the Fishmarket Docks.', 'Smells like... VICTORY. And tuna. Mostly tuna.', 'Watch for balloonists overhead, and fluffy Persians with way too much armour.'],
-      3: ['Beyond the sea lies the Desert of the Pharaoh Cats.', 'The world\'s largest litter box. Try not to think about it.', 'Mummy cats split into kittens. Call the Sphinx Sun Priests!'],
-      4: ['At last: the Savannah, home of the Grand Pride.', 'Emperor Lionel\'s palace waits behind the golden grass.', 'Chonky Sumos and Jetpack Toms ahead. Party Cats make everyone fight harder!'],
-    }[n];
+    const lines = tl('cut.world.' + n);
     return {
       world: n, level: (n - 1) * 10 + 1, music: 'cutscene',
       actors: {
@@ -73,29 +70,9 @@ export function scriptFor(kind, n, profile) {
   if (kind === 'boss') {
     const id = n;
     const b = BOSSES[id];
-    const extra = {
-      lynx: 'I challenge thee to a duel! Also to a nap afterwards. Dueling is tiring.',
-      leopard: 'I shall regenerate faster than you can say "spotted dick". Ahem. Pardon.',
-      cheetah: 'Zoom zoom! I already finished this sentence before you started reading it.',
-      puma: 'Psst. Want to buy a fish? It\'s your fish. I took it. Five fish, please.',
-      jaguar: 'Ladies and gentlecats! In this corner... weighing 300 pounds of pure MUSCLE...',
-      panther: 'Now you see me... now you don\'t. Mwah!',
-      tiger: 'My troops are disciplined, my stripes are vertical, and my moustache is regulation!',
-      snowleopard: 'I came for the sunshine. It is SO hot here. I will now take it out on you.',
-      lion: 'So. The little commander has come all this way. Do you know what I do to cats who sit on MY cushion?',
-    }[id];
-    const reply = {
-      lynx: 'Bring it on, Sir Tufts-a-Lot!',
-      leopard: '...Everyone, pretend you didn\'t hear that.',
-      cheetah: 'Iron Cats, warm up those laser pointers!',
-      puma: 'Guard the fish! GUARD THE FISH!',
-      jaguar: 'Spread the towers out, he body-slams anything nearby!',
-      panther: 'Keep the hexes flying. Even shadows can be cursed!',
-      tiger: 'Then we\'ll answer with splash damage. Lots of it.',
-      snowleopard: 'Get him a fan. Then get him OUT.',
-      lion: 'Share it? There are enough cushions for everyone, you big furball!',
-    }[id];
-    const kindTxt = b.kind === 'mega' ? 'MEGA BOSS' : b.kind === 'boss' ? 'BOSS' : 'MINI BOSS';
+    const extra = tr(`cut.boss.${id}.extra`);
+    const reply = tr(`cut.boss.${id}.reply`);
+    const kindTxt = tr(b.kind === 'mini' ? 'kind.miniCaps' : 'kind.' + b.kind);
     return {
       world: Math.min(4, Math.ceil(profile.level / 10) || 1), level: profile.level || 1, music: b.kind === 'mini' ? 'cutscene' : 'boss',
       title: { top: kindTxt, name: b.name, sub: b.title },
@@ -115,20 +92,20 @@ export function scriptFor(kind, n, profile) {
     return {
       world: 4, level: 40, music: 'credits',
       actors: {
-        lion: { spec: BOSSES.lion.look, name: 'Lionel', x: 1050, y: 720, s: 0.75, facing: -1 },
+        lion: { spec: BOSSES.lion.look, name: tr('cast.lionel'), x: 1050, y: 720, s: 0.75, facing: -1 },
         hero: { ...HERO, x: 520, y: 740, s: 1.7 },
-        mayor: { spec: CAST.mayor, name: 'Mayor Purrkins', x: -200, y: 760, s: 1.4 },
-        granny: { spec: CAST.granny, name: 'Granny Mittens', x: -300, y: 770, s: 1.3 },
-        calico: { spec: CLANS.calico.look, name: 'Party Cat', x: 1900, y: 760, s: 1.3, facing: -1 },
+        mayor: { spec: CAST.mayor, name: tr('cast.mayor'), x: -200, y: 760, s: 1.4 },
+        granny: { spec: CAST.granny, name: tr('cast.granny'), x: -300, y: 770, s: 1.3 },
+        calico: { spec: CLANS.calico.look, name: tr('cast.partyCat'), x: 1900, y: 760, s: 1.3, facing: -1 },
       },
       beats: [
-        { say: 'lion', text: 'Fine. FINE! You win. I just... wanted a cushion big enough for a lion.', mood: 'worried', action: 'dizzy' },
-        { say: 'lion', text: 'Nobody ever invited me to Nap Day. *sniff*', mood: 'worried' },
-        { move: { mayor: 300, granny: 160 }, say: 'granny', text: 'Oh, you poor big kitty. Come here. Granny has a very large cushion.', mood: 'happy' },
-        { say: 'mayor', text: 'By mayoral decree: Lionel is invited to Nap Day. Forever.', mood: 'happy' },
-        { move: { calico: 1350 }, sfx: 'party_horn', confetti: true, say: 'calico', text: 'PARTY! Everybody nap! I mean... PARTY, then nap!', action: 'cheer' },
-        { say: 'hero', text: 'Clans together, cushions for all. Mission accomplished.', action: 'cheer', confetti: true },
-        { cap: 'THE END. Thank you for playing Cat Conflict!', confetti: true, sfx: 'victory' },
+        { say: 'lion', text: tr('cut.end.1'), mood: 'worried', action: 'dizzy' },
+        { say: 'lion', text: tr('cut.end.2'), mood: 'worried' },
+        { move: { mayor: 300, granny: 160 }, say: 'granny', text: tr('cut.end.3'), mood: 'happy' },
+        { say: 'mayor', text: tr('cut.end.4'), mood: 'happy' },
+        { move: { calico: 1350 }, sfx: 'party_horn', confetti: true, say: 'calico', text: tr('cut.end.5'), action: 'cheer' },
+        { say: 'hero', text: tr('cut.end.6'), action: 'cheer', confetti: true },
+        { cap: tr('cut.end.7'), confetti: true, sfx: 'victory' },
       ],
     };
   }
@@ -225,7 +202,7 @@ export class Cutscene {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    const key = this.lv.n + ':' + ctx.canvas.width + 'x' + ctx.canvas.height;
+    const key = this.lv.n + ':' + ctx.canvas.width + 'x' + ctx.canvas.height + ':' + getLang();
     if (this.bgKey !== key) {
       const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(Math.ceil(W * scale), Math.ceil(H * scale)) : Object.assign(document.createElement('canvas'), { width: Math.ceil(W * scale), height: Math.ceil(H * scale) });
       const g = c.getContext('2d');

@@ -59,6 +59,7 @@ type Config struct {
 	MusicVolume       int    `json:"musicVolume" help:"default music volume, 0-100"`
 	SFXVolume         int    `json:"sfxVolume" help:"default sound effects volume, 0-100"`
 	DefaultTheme      string `json:"defaultTheme" help:"default colour theme: classic, midnight, candy, desert, jungle or high-contrast"`
+	DefaultLanguage   string `json:"defaultLanguage" help:"language for players whose browser prefers none we have: auto (browser, then English), en or sv"`
 	ExitURL           string `json:"exitUrl" help:"where Quit goes when the game is not running inside the arcade launcher (empty = no Quit button)"`
 
 	Sandbox       bool   `json:"sandbox" help:"confine the process (master switch for the options below)"`
@@ -79,7 +80,7 @@ func Default() Config {
 		LogLevel:       "info", LogFormat: "text",
 		RateLimit: 20, ScoreRateLimit: 6, ScoreBurst: 3, MaxScores: 100, AllowScores: true,
 		Title: "Cat Conflict", DefaultDifficulty: "normal", DemoIdle: 45,
-		MusicVolume: 70, SFXVolume: 80, DefaultTheme: "classic",
+		MusicVolume: 70, SFXVolume: 80, DefaultTheme: "classic", DefaultLanguage: "auto",
 		Sandbox: true, Landlock: true, Seccomp: true, DropCaps: true, NoNewPrivs: true,
 	}
 }
@@ -364,6 +365,7 @@ func (c *Config) Validate() error {
 	}
 	add(oneOf("defaultDifficulty", c.DefaultDifficulty, rules.DifficultyIDs()))
 	add(oneOf("defaultTheme", c.DefaultTheme, rules.Themes))
+	add(oneOf("defaultLanguage", c.DefaultLanguage, append([]string{"auto"}, rules.Languages...)))
 	if c.DemoIdle < 0 || c.DemoIdle > 3600 {
 		add(errors.New("demoIdle must be 0-3600 seconds (0 = no demo)"))
 	}

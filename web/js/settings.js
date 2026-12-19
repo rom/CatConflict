@@ -31,7 +31,7 @@ const DEFAULTS = {
   keys: Object.fromEntries(ACTIONS.map((a) => [a.id, a.def.slice()])),
   master: 0.9, music: 0.7, sfx: 0.8, muted: false,
   theme: null, accent: '', uiScale: 1, quality: 'high', reduceMotion: false, showFps: false, shake: true,
-  difficulty: null, autoWaves: false, damageNumbers: true, confirmSell: false, cutscenes: true, gamepad: true,
+  language: 'auto', difficulty: null, autoWaves: false, damageNumbers: true, confirmSell: false, cutscenes: true, gamepad: true,
 };
 
 let state = null;

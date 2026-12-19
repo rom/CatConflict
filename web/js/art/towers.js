@@ -4,6 +4,7 @@
 import { drawCat } from './cats.js';
 import { CLANS } from '../roster.js';
 import { shade, ellipse, roundRect, linear, radial, star, alpha } from './paint.js';
+import { t as tr } from '../i18n.js';
 
 const looks = {};
 function towerLook(clan, level) {
@@ -254,7 +255,7 @@ export function drawTower(ctx, tw, t, opts = {}) {
         ctx.fillStyle = '#fff';
         ctx.font = '10px "Lilita One", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('MILK', 0, top + ph * 0.45 + 7);
+        ctx.fillText(tr('sign.milk'), 0, top + ph * 0.45 + 7, 44);
       } else {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-26, top, 52, ph + 2);
@@ -266,7 +267,7 @@ export function drawTower(ctx, tw, t, opts = {}) {
         ctx.fillStyle = '#fff';
         ctx.font = '11px "Lilita One", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('MOO-ILK', 0, top + 21);
+        ctx.fillText(tr('sign.mooilk'), 0, top + 21, 48);
       }
       // frosty drips
       ctx.fillStyle = 'rgba(200,235,255,0.9)';

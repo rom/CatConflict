@@ -73,6 +73,9 @@ var Clans = []string{"tabby", "ginger", "black", "white", "grey", "iron", "calic
 // ValidClan reports whether c is a known clan.
 func ValidClan(c string) bool { return contains(Clans, c) }
 
+// Languages are the languages the client is translated into.
+var Languages = []string{"en", "sv"}
+
 // Themes are the colour themes of the client.
 var Themes = []string{"classic", "midnight", "candy", "desert", "jungle", "high-contrast"}
 

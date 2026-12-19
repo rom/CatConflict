@@ -16,6 +16,8 @@ import * as audio from './audio.js';
 import { scriptFor, Cutscene } from './cutscene.js';
 import * as input from './input.js';
 import { portrait } from './portraits.js';
+import * as i18n from './i18n.js';
+import { t as tr, tl, num } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -64,6 +66,8 @@ async function boot() {
   app.cfg = await api.getConfig();
   settings.load(app.cfg);
   profile.load();
+  i18n.setLang(i18n.resolve(settings.get().language, app.cfg.defaultLanguage));
+  i18n.onChange(onLanguage);
   settings.applyLook();
   applySettings();
   if (app.cfg.title) document.title = app.cfg.title;
@@ -74,9 +78,42 @@ async function boot() {
   resize();
   bindDom();
   input.onAction(onAction);
+  $('btn-lang').addEventListener('click', () => {
+    // cycle through the languages; the choice sticks (Settings → Gameplay has 'automatic')
+    const ids = i18n.LANGS.map((l) => l.id);
+    const next = ids[(ids.indexOf(i18n.getLang()) + 1) % ids.length];
+    settings.set('language', next);
+    audio.sfx('pop');
+    i18n.setLang(next);
+  });
   $('loading').hidden = true;
   toTitle();
   requestAnimationFrame(frame);
+}
+
+/** A key code as shown on a key cap, in the current language. */
+function keyName(code) {
+  const n = settings.keyName(code);
+  if (n === '—') return tr('key.none');
+  return ['Space', 'Esc', 'Up', 'Down', 'Left', 'Right', 'Enter', 'Tab'].includes(n) ? tr('key.' + n) : n;
+}
+
+/** The language changed: redraw everything that holds text. */
+function onLanguage() {
+  document.querySelector('meta[name="description"]')?.setAttribute('content', tr('meta.description'));
+  renderer.invalidate?.();
+  $('howto-body').dataset.done = '';
+  const top = app.stack[app.stack.length - 1];
+  if (app.game) $('hud-level').textContent = `${app.game.lv.n}. ${app.game.lv.name}`;
+  if (top === 'title') renderTitle();
+  if (top === 'map') renderMap();
+  if (top === 'profile') renderProfile();
+  if (top === 'top10') renderTop();
+  if (top === 'settings') renderSettings();
+  if (top === 'howto') renderHowto();
+  if (top === 'pause') pauseInfo();
+  if (top === 'result' && app.lastResult) { /* keep the shown result; new texts apply from the next one */ }
+  if (app.menuOpen && ui.selectedSpot != null) { const tw = ui.selectedTower; closeMenus(); if (tw) openTowerMenu(tw); }
 }
 
 function applySettings() {
@@ -136,6 +173,7 @@ function back() {
   }
   showScreens();
   if (app.stack[app.stack.length - 1] === 'title') renderTitle();
+  if (app.stack[app.stack.length - 1] === 'pause') pauseInfo();
 }
 
 function enter(name) {
@@ -185,17 +223,19 @@ function startBackdrop() {
 
 function renderTitle() {
   const p = profile.get();
+  const cur = i18n.LANGS.find((l) => l.id === i18n.getLang()) || i18n.LANGS[0];
+  $('btn-lang').textContent = `🌐 ${cur.name}`;
   const chip = $('profile-chip');
   chip.textContent = '';
   if (profile.exists()) {
     const c = el('canvas');
     chip.append(c);
     const info = el('div');
-    info.append(el('b', '', p.name || 'Commander'), el('small', '', `${profile.rankTitle()} · Rank ${profile.rank()} · ⭐ ${profile.totalStars()}`));
+    info.append(el('b', '', p.name || tr('title.commander')), el('small', '', tr('title.chip', { title: profile.rankTitle(), rank: profile.rank(), stars: profile.totalStars() })));
     chip.append(info);
     requestAnimationFrame(() => portrait(c, heroLook(p.clan), 'head'));
   } else {
-    chip.append(el('small', '', 'New recruit? Press Play to choose your clan!'));
+    chip.append(el('small', '', tr('title.newRecruit')));
   }
 }
 
@@ -227,7 +267,7 @@ function renderProfile() {
 
 function profileOk() {
   const p = profile.get();
-  const name = $('profile-name').value.trim().slice(0, 16) || 'Captain Whiskers';
+  const name = $('profile-name').value.trim().slice(0, 16) || tr('hero.default');
   p.name = name;
   p.clan = pickedClan || 'tabby';
   if (!p.created) p.created = Date.now();
@@ -261,10 +301,10 @@ function renderMap() {
   if (app.mapLevel > max) app.mapLevel = max;
   if (!renderMap.opened) { app.mapLevel = Math.min(max, Math.max(1, max)); app.mapWorld = Math.ceil(app.mapLevel / 10); renderMap.opened = true; }
   audio.playMusic('map', { fade: 1 });
-  $('map-title').textContent = `${p.name || 'Commander'}'s campaign`;
+  $('map-title').textContent = tr('map.campaign', { name: p.name || tr('title.commander') });
   const ms = $('map-stats');
   ms.textContent = '';
-  ms.append(el('span', '', `🎖️ ${profile.rankTitle()} (rank ${profile.rank()})`), el('span', '', `✨ ${p.xp} XP`), el('span', '', `💚 Stamina ${p.stamina}`), el('span', '', `💪 Strength ${p.strength}`), el('span', '', `⭐ ${profile.totalStars()}/${LEVELS * 3}`));
+  ms.append(el('span', '', tr('map.rank', { title: profile.rankTitle(), rank: profile.rank() })), el('span', '', tr('map.xp', { n: num(p.xp) })), el('span', '', tr('map.stamina', { n: p.stamina })), el('span', '', tr('map.strength', { n: p.strength })), el('span', '', `⭐ ${profile.totalStars()}/${LEVELS * 3}`));
   const tabs = $('world-tabs');
   tabs.textContent = '';
   WORLDS.forEach((w, i) => {
@@ -285,7 +325,7 @@ function renderMap() {
     if (kind) b.append(el('span', 'tag', kind === 'mega' ? '👑' : kind === 'boss' ? '💀' : '😼'));
     b.title = `${n}. ${LEVEL_NAMES[n - 1]}`;
     b.addEventListener('click', () => {
-      if (n > max) { audio.sfx('error'); b.title = 'Win level ' + (n - 1) + ' first!'; return; }
+      if (n > max) { audio.sfx('error'); b.title = tr('map.winFirst', { n: n - 1 }); return; }
       if (app.mapLevel === n) { startRun(n); return; }
       app.mapLevel = n;
       audio.sfx('click');
@@ -303,10 +343,10 @@ function renderMap() {
   const txt = el('div');
   txt.append(el('b', '', `${lv.n}. ${lv.name}`));
   const bosses = lv.bosses.map((id) => BOSSES[id].name).join(', ');
-  txt.append(el('div', '', `${WORLDS[lv.world - 1].name} · ${lv.waves.length} waves · ${lv.roads.length} road${lv.roads.length > 1 ? 's' : ''}`));
-  if (bosses) txt.append(el('div', '', `⚠️ ${lv.boss === 'mega' ? 'MEGA BOSS' : lv.boss === 'boss' ? 'BOSS' : 'Mini boss'}: ${bosses}`));
+  txt.append(el('div', '', tr('map.waves', { world: WORLDS[lv.world - 1].name, waves: lv.waves.length, roads: lv.roads.length })));
+  if (bosses) txt.append(el('div', '', tr('map.boss', { kind: tr('kind.' + (lv.boss || 'mini')), names: bosses })));
   const unlocks = TOWER_ORDER.filter((c) => TOWERS[c].unlock === lv.n);
-  if (unlocks.length) txt.append(el('div', '', `🆕 New tower: ${unlocks.map((c) => CLANS[c].name).join(', ')}`));
+  if (unlocks.length) txt.append(el('div', '', tr('map.newTower', { names: unlocks.map((c) => CLANS[c].name).join(', ') })));
   info.append(txt);
   const bossSpec = lv.bosses.length ? BOSSES[lv.bosses[lv.bosses.length - 1]].look : null;
   requestAnimationFrame(() => portrait(cv, bossSpec || ENEMIES[pickEnemyFor(lv.n)].look, 'head', { mood: 'angry' }));
@@ -374,13 +414,13 @@ function startLevel(n, skipCuts) {
   const lv = app.game.lv;
   $('hud-level').textContent = `${lv.n}. ${lv.name}`;
   audio.playMusic({ kind: 'level', level: n, world: lv.world, boss: lv.boss || false }, { fade: 1.5, intensity: 0.25 });
-  toast(`Level ${n}`, lv.name, 2600);
+  toast(tr('play.level', { n }), lv.name, 2600);
   canvas.focus?.();
 }
 
 function heroCard() {
   const p = profile.get();
-  $('hero-name').textContent = p.name || 'Captain Whiskers';
+  $('hero-name').textContent = p.name || tr('hero.default');
   portrait($('hero-portrait'), heroLook(app.game.hero.clan), 'head');
 }
 
@@ -388,11 +428,16 @@ function pause() {
   if (app.mode !== 'play' || app.paused || app.game.state === 'won' || app.game.state === 'lost') return;
   app.paused = true;
   closeMenus();
-  const g = app.game;
-  $('pause-info').textContent = `Level ${g.lv.n} · wave ${Math.max(0, g.waveIndex + 1)}/${g.lv.waves.length} · ${difficulty(app.run.difficulty).name}`;
+  pauseInfo();
   setScreen('pause');
   audio.pauseAll();
   audio.sfx('click');
+}
+
+function pauseInfo() {
+  const g = app.game;
+  if (!g || !app.run) return;
+  $('pause-info').textContent = tr('pause.info', { n: g.lv.n, wave: Math.max(0, g.waveIndex + 1), waves: g.lv.waves.length, diff: difficulty(app.run.difficulty).name });
 }
 
 function resume() {
@@ -431,7 +476,8 @@ function showResult(res, runOver) {
   closeMenus();
   setScreen('result');
   audio.playMusic(res.won ? 'victory' : 'defeat', { fade: 0.6 });
-  $('result-title').textContent = res.won ? (res.n === LEVELS ? 'THE EMPEROR IS NAPPING!' : ['Victory!', 'Purr-fect!', 'Claw-some!', 'Meow-velous!'][res.n % 4]) : ['The castle fell!', 'Cat-astrophe!', 'Hiss-terical defeat!'][res.n % 3];
+  const wl = tl('result.won'), ll = tl('result.lost');
+  $('result-title').textContent = res.won ? (res.n === LEVELS ? tr('result.won.40') : wl[res.n % wl.length]) : ll[res.n % ll.length];
   drawResultArt(res);
   const st = $('result-stars');
   st.textContent = '';
@@ -444,18 +490,18 @@ function showResult(res, runOver) {
   const lines = $('result-lines');
   lines.textContent = '';
   const add = (a, b, cls) => { const x = el('span', cls, a), y = el('span', cls, b); lines.append(x, y); };
-  add('Level', `${res.n}. ${LEVEL_NAMES[res.n - 1]}`);
-  add('Invaders napped', String(res.kills));
-  add('Lives left', `${res.lives}/${res.maxLives}`);
-  if (res.early) add('Early-call bonus', '+' + res.early);
-  if (res.won) add('Level bonus', '+' + res.bonus);
-  add('Level score', res.score.toLocaleString());
-  add('Run total', run.score.toLocaleString(), 'total');
+  add(tr('result.level'), `${res.n}. ${LEVEL_NAMES[res.n - 1]}`);
+  add(tr('result.kills'), num(res.kills));
+  add(tr('result.lives'), `${res.lives}/${res.maxLives}`);
+  if (res.early) add(tr('result.early'), '+' + num(res.early));
+  if (res.won) add(tr('result.bonus'), '+' + num(res.bonus));
+  add(tr('result.score'), num(res.score));
+  add(tr('result.total'), num(run.score), 'total');
   const gains = $('result-gains');
   gains.textContent = '';
   if (res.won) {
-    gains.append(el('div', 'gain', `✨ +${res.reward.xp} XP`), el('div', 'gain', `💚 +${res.reward.stamina} stamina`), el('div', 'gain', `💪 +${res.reward.strength} strength`));
-    if (res.change.rankUp) { gains.append(el('div', 'gain', `🎖️ Rank ${res.change.rank}: ${profile.rankTitle(res.change.rank)}!`)); setTimeout(() => audio.sfx('level_up'), 1200); }
+    gains.append(el('div', 'gain', tr('result.xp', { n: res.reward.xp })), el('div', 'gain', tr('result.stamina', { n: res.reward.stamina })), el('div', 'gain', tr('result.strength', { n: res.reward.strength })));
+    if (res.change.rankUp) { gains.append(el('div', 'gain', tr('result.rankUp', { n: res.change.rank, title: profile.rankTitle(res.change.rank) }))); setTimeout(() => audio.sfx('level_up'), 1200); }
   }
   // submit form only when the run is over
   const form = $('submit-form');
@@ -473,13 +519,13 @@ function showResult(res, runOver) {
     return b;
   };
   if (res.won && res.n < LEVELS && !runOver) {
-    btn('▶ Next level', () => startLevel(res.n + 1), true);
-    btn('🏁 End run', () => { showResult({ ...res }, true); });
+    btn(tr('result.next'), () => startLevel(res.n + 1), true);
+    btn(tr('result.endRun'), () => { showResult({ ...res }, true); });
   } else if (!res.won) {
-    btn('↻ Try again', () => { startRun(res.n); }, form.hidden);
+    btn(tr('result.retry'), () => { startRun(res.n); }, form.hidden);
   }
-  btn('🗺️ Level map', () => { leaveToMap(); });
-  btn('🏆 Top 10', () => { push('top10'); });
+  btn(tr('menu.map'), () => { leaveToMap(); });
+  btn(tr('menu.top10'), () => { push('top10'); });
   if (!form.hidden) requestAnimationFrame(() => $('submit-name').focus());
 }
 
@@ -496,7 +542,7 @@ async function submitScore(e) {
   const name = $('submit-name').value.trim().slice(0, app.cfg.maxNameLength || 16);
   if (!name) return;
   $('submit-btn').disabled = true;
-  $('submit-msg').textContent = 'Sending…';
+  $('submit-msg').textContent = tr('result.sending');
   const entry = {
     name, score: run.score, level: run.last, difficulty: run.difficulty, clan: run.clan, stars: run.stars,
     durationSec: Math.round((performance.now() - run.start) / 1000), demo: false,
@@ -505,12 +551,12 @@ async function submitScore(e) {
   if (r && r.ok) {
     run.submitted = true;
     app.lastSubmit = { name, score: run.score, difficulty: run.difficulty };
-    $('submit-msg').textContent = r.rank ? `You placed #${r.rank}! 🎉` : 'Saved — but not quite Top 10 material yet.';
+    $('submit-msg').textContent = r.rank ? tr('result.placed', { n: r.rank }) : tr('result.saved');
     audio.sfx(r.rank && r.rank <= 10 ? 'party_horn' : 'coin');
     if (!profile.get().name) { profile.get().name = name; profile.save(); }
     setTimeout(() => { $('submit-form').hidden = true; }, 1600);
   } else {
-    $('submit-msg').textContent = (r && r.error) || 'Could not reach the scoreboard.';
+    $('submit-msg').textContent = (r && r.error) || tr('result.offline');
     $('submit-btn').disabled = false;
     audio.sfx('error');
   }
@@ -521,7 +567,7 @@ function endRunNow() {
   if (app.mode !== 'play' || !app.game) return;
   app.run.score += app.game.score;
   showResult({ won: false, n: app.game.lv.n, stars: 0, score: app.game.score, kills: app.game.kills, lives: app.game.lives, maxLives: app.game.maxLives, early: app.game.earlyBonus, bonus: 0 }, true);
-  $('result-title').textContent = 'Run ended';
+  $('result-title').textContent = tr('result.runEnded');
 }
 
 function drawResultArt(res) {
@@ -615,9 +661,9 @@ function startDemo() {
     $('hud-level').textContent = `${n}. ${app.game.lv.name}`;
     $('btn-speed').textContent = '1×';
     heroCard();
-    $('hero-name').textContent = 'Demo commander';
+    $('hero-name').textContent = tr('play.demoCommander');
     audio.playMusic({ kind: 'level', level: n, world: app.game.lv.world, boss: app.game.lv.boss || false }, { fade: 1.2, intensity: 0.4 });
-    toast('DEMO', `Level ${n}: ${app.game.lv.name}`);
+    toast(tr('play.demo'), tr('play.levelName', { n, name: app.game.lv.name }));
     showScreens();
   };
   const lv = getLevel(n);
@@ -764,7 +810,7 @@ function onGameEvent(ev, g) {
     case 'early': s('coins'); break;
     case 'wave':
       s(ev.boss ? 'boss_warning' : 'wave_start');
-      if (app.mode === 'play' || app.mode === 'demo') toast(ev.index === ev.total - 1 ? 'Final wave!' : `Wave ${ev.index + 1}`, ev.boss ? 'Something BIG is coming…' : null, 1800);
+      if (app.mode === 'play' || app.mode === 'demo') toast(ev.index === ev.total - 1 ? tr('toast.finalWave') : tr('toast.wave', { n: ev.index + 1 }), ev.boss ? tr('toast.bigComing') : null, 1800);
       break;
     case 'boss':
       s(ROAR[ev.kind] || 'roar_big');
@@ -791,13 +837,13 @@ function onGameEvent(ev, g) {
     case 'heal': s('heal', { vol: 0.5 }); break;
     case 'leap': s('boing'); break;
     case 'dash': s('dash'); break;
-    case 'steal': s('coins'); toast('Yoink!', `The puma stole ${ev.amount} 🐟`, 1600); break;
+    case 'steal': s('coins'); toast(tr('toast.yoink'), tr('toast.stole', { n: ev.amount }), 1600); break;
     case 'slam': s('thud'); break;
     case 'stealth': s('whoosh'); break;
     case 'summon': s('roar_small'); break;
     case 'frost': s('freeze'); break;
     case 'roar': s('roar_mega'); break;
-    case 'phase': s('cymbal'); s('roar_mega', { delay: 0.2 }); toast(`Phase ${ev.phase}!`, 'The Emperor calls his royal guard!', 2400); break;
+    case 'phase': s('cymbal'); s('roar_mega', { delay: 0.2 }); toast(tr('toast.phase', { n: ev.phase }), tr('toast.royalGuard'), 2400); break;
     case 'won': s('victory'); app.endTimer = 1.8; break;
     case 'lost': s('defeat'); app.endTimer = 1.6; break;
     default: break;
@@ -824,14 +870,14 @@ function hud(g) {
   setText('hud-lives', String(g.lives));
   setText('hud-gold', String(Math.floor(g.gold)));
   setText('hud-wave', `${Math.max(0, g.waveIndex + 1)}/${g.lv.waves.length}`);
-  setText('hud-score', ((app.run ? app.run.score : 0) + g.score).toLocaleString());
+  setText('hud-score', num((app.run ? app.run.score : 0) + g.score));
   // wave button
   const wb = $('btn-wave');
   const can = g.canCallWave() && app.mode === 'play';
   wb.classList.toggle('off', !can);
   wb.disabled = !can;
   const bonus = Math.round(Math.max(0, g.waveTimer) * 1.5);
-  setText('wave-label', g.state === 'ready' ? 'Start!' : can ? `+${bonus} 🐟` : '…');
+  setText('wave-label', g.state === 'ready' ? tr('hud.start') : can ? `+${bonus} 🐟` : '…');
   const frac = g.state === 'ready' ? 1 : Math.max(0, Math.min(1, g.waveTimer / 22));
   const off = String(Math.round(120 * (1 - frac)));
   if (hudCache.ring !== off) { hudCache.ring = off; $('wave-ring').style.strokeDashoffset = off; }
@@ -846,7 +892,7 @@ function hud(g) {
   // hero
   const h = g.hero;
   $('hero-hp').style.width = (h.dead > 0 ? 0 : Math.max(0, h.hp / h.maxHp) * 100).toFixed(1) + '%';
-  setText('hero-stats', h.dead > 0 ? `Respawning… ${Math.ceil(h.dead)}` : `Rank ${h.rank} · ⚔️ ${Math.round(h.dmg)} · ❤️ ${Math.round(h.maxHp)}`);
+  setText('hero-stats', h.dead > 0 ? tr('hud.respawning', { n: Math.ceil(h.dead) }) : tr('hud.heroStats', { rank: h.rank, dmg: Math.round(h.dmg), hp: Math.round(h.maxHp) }));
   setText('ability-cd', h.ability > 0 ? String(Math.ceil(h.ability)) : '');
 }
 
@@ -900,9 +946,9 @@ function openBuildMenu(i) {
     b.style.top = y + 'rem';
     const cv = el('canvas');
     b.append(cv);
-    b.append(el('span', 'cost', locked ? `Lv ${def.unlock}` : `${def.cost[0]} 🐟`));
+    b.append(el('span', 'cost', locked ? tr('build.lockedCost', { n: def.unlock }) : `${def.cost[0]} 🐟`));
     const key = (settings.get().keys['tower' + (k + 1)] || [])[0];
-    if (key) b.append(el('span', 'key', settings.keyName(key)));
+    if (key) b.append(el('span', 'key', keyName(key)));
     b.addEventListener('pointerenter', () => { app.menuItem = k; buildTip(); });
     b.addEventListener('click', (e) => { e.stopPropagation(); tryBuild(clan); });
     m.append(b);
@@ -930,21 +976,21 @@ function buildTip() {
   const tip = m.querySelector('.bm-tip');
   const c = CLANS[clan], def = TOWERS[clan];
   tip.textContent = '';
-  tip.append(el('b', '', c.name), document.createTextNode(def.unlock > g.lv.n ? `Unlocks at level ${def.unlock}. ${c.blurb}` : `${c.blurb} (${def.cost[0]} 🐟)`));
+  tip.append(el('b', '', c.name), document.createTextNode(def.unlock > g.lv.n ? tr('build.unlocksAt', { n: def.unlock, blurb: c.blurb }) : `${c.blurb} (${def.cost[0]} 🐟)`));
 }
 
 function tryBuild(clan) {
   const g = app.game;
   if (ui.selectedSpot == null) return;
   const def = TOWERS[clan];
-  if (def.unlock > g.lv.n) { audio.sfx('error'); toast('Locked', `${CLANS[clan].name} join at level ${def.unlock}`, 1600); return; }
+  if (def.unlock > g.lv.n) { audio.sfx('error'); toast(tr('toast.locked'), tr('toast.joinsAt', { clan: CLANS[clan].name, n: def.unlock }), 1600); return; }
   const i = ui.selectedSpot;
   if (g.build(i, clan)) {
     closeMenus();
     for (const ev of g.drainEvents()) onGameEvent(ev, g);
   } else {
     for (const ev of g.drainEvents()) onGameEvent(ev, g);
-    toast('Not enough fish!', `${CLANS[clan].short} costs ${def.cost[0]} 🐟`, 1400);
+    toast(tr('toast.noFish'), tr('toast.costs', { clan: CLANS[clan].short, n: def.cost[0] }), 1400);
   }
 }
 
@@ -956,9 +1002,9 @@ function openTowerMenu(t) {
   const cost = g.upgradeCost(t);
   const up = el('button', 'bm-item act' + (cost != null && g.gold < cost ? ' poor' : '') + (cost == null ? ' locked' : ''), cost == null ? '★' : '⬆️');
   up.type = 'button';
-  up.append(el('span', 'cost', cost == null ? 'MAX' : `${cost} 🐟`));
+  up.append(el('span', 'cost', cost == null ? tr('build.max') : `${cost} 🐟`));
   const k1 = (settings.get().keys.upgrade || [])[0];
-  if (k1) up.append(el('span', 'key', settings.keyName(k1)));
+  if (k1) up.append(el('span', 'key', keyName(k1)));
   up.style.left = '0rem';
   up.style.top = '-5rem';
   up.addEventListener('click', (e) => { e.stopPropagation(); doUpgrade(); });
@@ -966,14 +1012,14 @@ function openTowerMenu(t) {
   sell.type = 'button';
   sell.append(el('span', 'cost', `+${g.sellValue(t)} 🐟`));
   const k2 = (settings.get().keys.sell || [])[0];
-  if (k2) sell.append(el('span', 'key', settings.keyName(k2)));
+  if (k2) sell.append(el('span', 'key', keyName(k2)));
   sell.style.left = '0rem';
   sell.style.top = '5rem';
   sell.addEventListener('click', (e) => { e.stopPropagation(); doSell(); });
   const tip = el('div', 'bm-tip');
   const c = CLANS[t.clan];
   const st = TOWERS[t.clan].levels[t.level - 1];
-  tip.append(el('b', '', `${c.name} · level ${t.level}`), document.createTextNode(towerStats(t.clan, st)));
+  tip.append(el('b', '', tr('build.towerLevel', { name: c.name, n: t.level })), document.createTextNode(towerStats(t.clan, st)));
   tip.style.top = '7.4rem';
   m.append(up, sell, tip);
   m.hidden = false;
@@ -986,11 +1032,11 @@ function towerStats(clan, st) {
   if (st.dps) parts.push(`🔥 ${st.dps}/s`);
   if (st.rate) parts.push(`⏱ ${st.rate}s`);
   if (st.range) parts.push(`🎯 ${st.range}`);
-  if (st.guards) parts.push(`🛡️ ${st.guards} guards`);
-  if (st.splash) parts.push(`💥 splash`);
-  if (st.slow) parts.push(`❄️ slow ${Math.round(st.slow * 100)}%`);
-  if (st.buffDmg) parts.push(`🎉 +${Math.round(st.buffDmg * 100)}% dmg`);
-  if (TOWERS[clan].air) parts.push('🪂 hits flyers');
+  if (st.guards) parts.push(tr('stat.guards', { n: st.guards }));
+  if (st.splash) parts.push(tr('stat.splash'));
+  if (st.slow) parts.push(tr('stat.slow', { n: Math.round(st.slow * 100) }));
+  if (st.buffDmg) parts.push(tr('stat.buff', { n: Math.round(st.buffDmg * 100) }));
+  if (TOWERS[clan].air) parts.push(tr('stat.flyers'));
   return parts.join(' · ');
 }
 
@@ -1293,14 +1339,14 @@ function bindDom() {
 async function renderTop() {
   const tabs = $('top-tabs');
   tabs.textContent = '';
-  for (const d of [{ id: 'all', name: 'All', emoji: '🌍' }, ...DIFFICULTIES]) {
+  for (const d of [{ id: 'all', name: tr('top.all'), emoji: '🌍' }, ...DIFFICULTIES]) {
     const b = el('button', 'tab' + (app.topTab === d.id ? ' active' : ''), `${d.emoji} ${d.name}`);
     b.addEventListener('click', () => { app.topTab = d.id; renderTop(); audio.sfx('page_turn'); });
     tabs.append(b);
   }
   const list = $('toplist');
   list.textContent = '';
-  list.append(el('li', 'empty', 'Fetching the hall of fame…'));
+  list.append(el('li', 'empty', tr('top.loading')));
   const tab = app.topTab;
   let entries = null;
   try { entries = await api.getScores(tab, 10); } catch { entries = null; }
@@ -1309,7 +1355,7 @@ async function renderTop() {
   const r = entries;
   entries = entries || [];
   if (!entries.length) {
-    list.append(el('li', 'empty', r ? 'No scores yet — be the first legend!' : 'The scoreboard is napping (offline).'));
+    list.append(el('li', 'empty', r ? tr('top.empty') : tr('top.offline')));
     return;
   }
   const me = app.lastSubmit;
@@ -1317,8 +1363,8 @@ async function renderTop() {
     const li = el('li', me && me.name === en.name && me.score === en.score ? 'me' : '');
     const clan = CLANS[en.clan];
     li.append(el('span', 'nm', `${en.name}`));
-    li.append(el('span', 'meta', `${clan ? clan.short + ' · ' : ''}lvl ${en.level} · ${difficulty(en.difficulty).emoji} ⭐${en.stars || 0}${en.date ? ' · ' + String(en.date).slice(0, 10) : ''}`));
-    li.append(el('span', 'sc', Number(en.score).toLocaleString()));
+    li.append(el('span', 'meta', tr('top.meta', { clan: clan ? clan.short + ' · ' : '', level: en.level, diff: difficulty(en.difficulty).emoji, stars: en.stars || 0, date: en.date ? ' · ' + String(en.date).slice(0, 10) : '' })));
+    li.append(el('span', 'sc', num(en.score)));
     list.append(li);
   }
 }
@@ -1373,11 +1419,11 @@ function renderSettings() {
     for (const a of settings.ACTIONS) {
       const wrap = el('div', 'keys');
       for (let i = 0; i < 2; i++) {
-        const k = el('button', 'keycap', settings.keyName((s.keys[a.id] || [])[i]));
+        const k = el('button', 'keycap', keyName((s.keys[a.id] || [])[i]));
         k.type = 'button';
         k.addEventListener('click', () => {
           k.classList.add('wait');
-          k.textContent = 'press a key…';
+          k.textContent = tr('set.pressKey');
           input.captureNextKey((code) => {
             const keys = s.keys[a.id] = (s.keys[a.id] || []).slice();
             if (code === 'Backspace' || code === 'Delete') keys.splice(i, 1);
@@ -1397,17 +1443,17 @@ function renderSettings() {
       }
       body.append(row(a.label, wrap));
     }
-    const reset = el('button', 'btn small', 'Reset to defaults');
+    const reset = el('button', 'btn small', tr('set.resetKeys'));
     reset.type = 'button';
     reset.addEventListener('click', () => { settings.resetKeys(); renderSettings(); audio.sfx('boing'); });
-    const note = el('p', 'set-wide', 'Click a key box, then press the new key (Backspace clears). Gamepads: stick/D-pad move the hero, A selects & builds, B ability/back, X upgrade, Y speed, LB/RB cycle build spots, Start pauses, Back calls the next wave.');
+    const note = el('p', 'set-wide', tr('set.keysNote'));
     body.append(note, reset);
   } else if (tab === 'audio') {
     const test = () => { clearTimeout(test.t); test.t = setTimeout(() => audio.sfx('meow'), 120); };
-    body.append(row('Master volume', slider('master', 0, 1, 0.05, test)));
-    body.append(row('Music volume', slider('music', 0, 1, 0.05)));
-    body.append(row('Sound effects volume', slider('sfx', 0, 1, 0.05, test)));
-    body.append(row('Mute everything', checkbox('muted', () => { $('btn-mute').textContent = settings.get().muted ? '🔇' : '🔊'; })));
+    body.append(row(tr('set.master'), slider('master', 0, 1, 0.05, test)));
+    body.append(row(tr('set.music'), slider('music', 0, 1, 0.05)));
+    body.append(row(tr('set.sfx'), slider('sfx', 0, 1, 0.05, test)));
+    body.append(row(tr('set.muted'), checkbox('muted', () => { $('btn-mute').textContent = settings.get().muted ? '🔇' : '🔊'; })));
   } else if (tab === 'look') {
     const sw = el('div', 'swatches');
     for (const th of settings.THEMES) {
@@ -1417,48 +1463,49 @@ function renderSettings() {
       b.addEventListener('click', () => { settings.set('theme', th.id); settings.applyLook(); renderSettings(); audio.sfx('pop'); });
       sw.append(b);
     }
-    body.append(row('Theme', sw));
+    body.append(row(tr('set.theme'), sw));
     const acc = el('div', 'keys');
     const col = el('input');
     col.type = 'color';
     col.value = s.accent || '#ff7b1c';
     col.addEventListener('input', () => { settings.set('accent', col.value); settings.applyLook(); });
-    const clr = el('button', 'btn small', 'Theme default');
+    const clr = el('button', 'btn small', tr('set.accentDefault'));
     clr.type = 'button';
     clr.addEventListener('click', () => { settings.set('accent', ''); settings.applyLook(); renderSettings(); });
     acc.append(col, clr);
-    body.append(row('Accent colour', acc));
-    body.append(row('Interface size', slider('uiScale', 0.7, 1.6, 0.05, () => { settings.applyLook(); placeMenus(); })));
-    body.append(row('Graphics quality', select('quality', [['low', 'Low (fast)'], ['medium', 'Medium'], ['high', 'High (crisp on 4K)']], resize)));
-    body.append(row('Reduce motion', checkbox('reduceMotion', () => settings.applyLook())));
-    body.append(row('Screen shake', checkbox('shake')));
-    body.append(row('Show FPS', checkbox('showFps')));
+    body.append(row(tr('set.accent'), acc));
+    body.append(row(tr('set.uiScale'), slider('uiScale', 0.7, 1.6, 0.05, () => { settings.applyLook(); placeMenus(); })));
+    body.append(row(tr('set.quality'), select('quality', [['low', tr('set.q.low')], ['medium', tr('set.q.medium')], ['high', tr('set.q.high')]], resize)));
+    body.append(row(tr('set.reduceMotion'), checkbox('reduceMotion', () => settings.applyLook())));
+    body.append(row(tr('set.shake'), checkbox('shake')));
+    body.append(row(tr('set.fps'), checkbox('showFps')));
   } else if (tab === 'game') {
-    body.append(row('Default difficulty', select('difficulty', DIFFICULTIES.map((d) => [d.id, `${d.emoji} ${d.name}`]))));
-    body.append(row('Auto-call waves when the field is clear', checkbox('autoWaves')));
-    body.append(row('Confirm before selling', checkbox('confirmSell')));
-    body.append(row('Play cutscenes', checkbox('cutscenes')));
-    body.append(row('Gamepad support', checkbox('gamepad')));
+    body.append(row(tr('set.language'), select('language', [['auto', tr('set.langAuto')], ...i18n.LANGS.map((l) => [l.id, `${l.flag} ${l.name}`])], () => i18n.setLang(i18n.resolve(settings.get().language, app.cfg.defaultLanguage)))));
+    body.append(row(tr('set.difficulty'), select('difficulty', DIFFICULTIES.map((d) => [d.id, `${d.emoji} ${d.name}`]))));
+    body.append(row(tr('set.autoWaves'), checkbox('autoWaves')));
+    body.append(row(tr('set.confirmSell'), checkbox('confirmSell')));
+    body.append(row(tr('set.cutscenes'), checkbox('cutscenes')));
+    body.append(row(tr('set.gamepad'), checkbox('gamepad')));
   } else if (tab === 'profile') {
     const p = profile.get();
     const name = el('input');
     name.maxLength = 16;
     name.value = p.name || '';
     name.addEventListener('change', () => { p.name = name.value.trim().slice(0, 16); profile.save(); });
-    body.append(row('Commander name', name));
+    body.append(row(tr('set.name'), name));
     const clan = el('select');
     for (const id of CLAN_IDS) { const o = el('option', '', CLANS[id].name); o.value = id; clan.append(o); }
     clan.value = p.clan || 'tabby';
     clan.addEventListener('change', () => { p.clan = clan.value; profile.save(); });
-    body.append(row('Clan', clan));
-    body.append(el('p', 'set-wide', `${profile.rankTitle()} (rank ${profile.rank()}) · ${p.xp} XP · stamina ${p.stamina} · strength ${p.strength} · ${p.wins} wins / ${p.losses} losses · best run ${(p.bestRun || 0).toLocaleString()} · ⭐ ${profile.totalStars()}`));
-    const replay = el('button', 'btn small', '🎬 Replay the intro');
+    body.append(row(tr('set.clan'), clan));
+    body.append(el('p', 'set-wide', tr('set.stats', { title: profile.rankTitle(), rank: profile.rank(), xp: num(p.xp), stamina: p.stamina, strength: p.strength, wins: p.wins, losses: p.losses, best: num(p.bestRun), stars: profile.totalStars() })));
+    const replay = el('button', 'btn small', tr('set.replayIntro'));
     replay.type = 'button';
     replay.addEventListener('click', () => {
       if (app.mode === 'play') return;
       playCutscenes([scriptFor('intro', 1, profile.get())], () => { toTitle(); });
     });
-    const reset = el('button', 'btn small', '🗑️ Reset all progress');
+    const reset = el('button', 'btn small', tr('set.reset'));
     reset.type = 'button';
     reset.addEventListener('click', () => {
       if (reset.dataset.armed) {
@@ -1468,7 +1515,7 @@ function renderSettings() {
         renderSettings();
       } else {
         reset.dataset.armed = '1';
-        reset.textContent = 'Really? Click again to erase everything';
+        reset.textContent = tr('set.resetConfirm');
       }
     });
     const rowb = el('div', 'row');
@@ -1484,19 +1531,12 @@ function renderHowto() {
   if (root.dataset.done) { drawHowtoArt(root); return; }
   root.dataset.done = '1';
   root.textContent = '';
-  root.append(el('h1', '', '📖 How to play'));
+  root.append(el('h1', '', tr('howto.title')));
   const p1 = el('p');
-  p1.textContent = 'The big cats want your castle\'s cushions. Invaders march along the road from the left; stop them before they reach the cardboard fortress on the right. Each one that gets through costs lives — lose them all and it\'s nap time for your kingdom.';
+  p1.textContent = tr('howto.intro');
   root.append(p1);
   const ul = el('ul');
-  const tips = [
-    'Click / tap an empty stone pad to build a tower. Click a tower to upgrade or sell it.',
-    'Click / tap anywhere else to send your hero there. Press Space (or the 🐾 button) for Claw Fury.',
-    'Call the next wave early (N / ⚔️ button) for bonus fish.',
-    'Your clan\'s towers hit 15% harder. Winning levels earns XP, stamina (more lives and hero health) and strength (hero damage).',
-    'Bosses come every few levels; true bosses at 10, 20 and 30, and the MEGA boss at level 40.',
-    'Keyboard: Q/E or Tab cycle build spots, 1–8 build, U upgrade, X sell, F speed, P/Esc pause. Everything can be rebound in Settings. Gamepads work too.',
-  ];
+  const tips = tl('howto.tips');
   for (const t of tips) ul.append(el('li', '', t));
   root.append(ul);
   const section = (title, items) => {
@@ -1513,11 +1553,11 @@ function renderHowto() {
     }
     root.append(cols);
   };
-  section('Your clans (towers)', TOWER_ORDER.map((c) => ({ key: 'clan:' + c, name: `${CLANS[c].name}`, text: `${CLANS[c].blurb} Joins at level ${TOWERS[c].unlock}.` })));
-  section('Invaders', ENEMY_ORDER.map((id) => ({ key: 'enemy:' + id, name: ENEMIES[id].name, text: enemyBlurb(ENEMIES[id]) })));
-  section('Big-cat bosses', Object.keys(BOSSES).map((id) => ({ key: 'boss:' + id, name: BOSSES[id].name, text: `${BOSSES[id].title} — ${BOSSES[id].kind === 'mega' ? 'MEGA BOSS' : BOSSES[id].kind === 'boss' ? 'Boss' : 'Mini boss'}.` })));
+  section(tr('howto.clans'), TOWER_ORDER.map((c) => ({ key: 'clan:' + c, name: CLANS[c].name, text: tr('howto.joins', { blurb: CLANS[c].blurb, n: TOWERS[c].unlock }) })));
+  section(tr('howto.invaders'), ENEMY_ORDER.map((id) => ({ key: 'enemy:' + id, name: ENEMIES[id].name, text: enemyBlurb(ENEMIES[id]) })));
+  section(tr('howto.bosses'), Object.keys(BOSSES).map((id) => ({ key: 'boss:' + id, name: BOSSES[id].name, text: tr('howto.bossLine', { title: BOSSES[id].title, kind: tr('kind.' + BOSSES[id].kind) }) })));
   const r = el('div', 'row');
-  const b = el('button', 'btn primary', '← Back');
+  const b = el('button', 'btn primary', tr('btn.back'));
   b.dataset.act = 'back';
   r.append(b);
   root.append(r);
@@ -1527,11 +1567,11 @@ function renderHowto() {
 function enemyBlurb(d) {
   const bits = [`❤️ ${d.hp}`, `👟 ${d.speed}`];
   if (d.armor) bits.push(`🛡️ ${Math.round(d.armor * 100)}%`);
-  if (d.flying) bits.push('🎈 flies');
-  if (d.dodge) bits.push('🥋 dodges');
-  if (d.healer) bits.push('💖 heals friends');
-  if (d.splits) bits.push('🧻 unravels into kittens');
-  bits.push(`from level ${d.from}`);
+  if (d.flying) bits.push(tr('howto.flies'));
+  if (d.dodge) bits.push(tr('howto.dodges'));
+  if (d.healer) bits.push(tr('howto.heals'));
+  if (d.splits) bits.push(tr('howto.splits'));
+  bits.push(tr('howto.from', { n: d.from }));
   return bits.join(' · ');
 }
 
@@ -1554,5 +1594,5 @@ canvas.tabIndex = -1;
 
 boot().catch((err) => {
   console.error(err);
-  $('loading').textContent = 'Oops, the cats knocked something over. Please reload.';
+  $('loading').textContent = tr('loading.failed');
 });

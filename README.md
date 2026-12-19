@@ -30,6 +30,9 @@ served by a small, hardened Go server.
 * **Top 10** lists per difficulty, a **demo mode** (also starts when idle),
   rebindable keys, gamepad support, six colour themes, accent colour,
   interface scaling, reduced motion and more in **Settings**.
+* **English and Swedish** (*Svenska*): picked from the browser, switchable
+  any time from the title screen or *Settings → Gameplay*; adding a language
+  is one file (see [DESIGN.md](docs/DESIGN.md#languages-i18n)).
 * **Responsive**: crisp at any resolution from phones to 4K TVs.
 * **Hardened server**: Landlock, seccomp, no capabilities, strict CSP,
   systemd sandboxing, SELinux and AppArmor policies.
@@ -76,7 +79,7 @@ service with `sudo scripts/install.sh`.
 
 ```bash
 make dev        # serve web/ from disk: edit the client, reload the browser
-make test vet check-js
+make test vet check-js check-i18n
 ```
 
 The server is Go 1.24 with a single dependency (`golang.org/x/sys`); the

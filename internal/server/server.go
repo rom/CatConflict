@@ -295,6 +295,8 @@ type ClientConfig struct {
 	MusicVolume       int      `json:"musicVolume"`
 	SFXVolume         int      `json:"sfxVolume"`
 	DefaultTheme      string   `json:"defaultTheme"`
+	DefaultLanguage   string   `json:"defaultLanguage"`
+	Languages         []string `json:"languages"`
 	ExitURL           string   `json:"exitUrl"`
 	AllowScores       bool     `json:"allowScores"`
 	MOTD              string   `json:"motd"`
@@ -309,7 +311,7 @@ func (s *Server) clientConfig() ClientConfig {
 	c := s.cfg
 	return ClientConfig{Title: c.Title, Version: Version, DefaultDifficulty: c.DefaultDifficulty, DemoIdle: c.DemoIdle,
 		UnlockAllLevels: c.UnlockAllLevels, MusicVolume: c.MusicVolume, SFXVolume: c.SFXVolume,
-		DefaultTheme: c.DefaultTheme, ExitURL: c.ExitURL, AllowScores: c.AllowScores, MOTD: c.MOTD,
+		DefaultTheme: c.DefaultTheme, DefaultLanguage: c.DefaultLanguage, Languages: rules.Languages, ExitURL: c.ExitURL, AllowScores: c.AllowScores, MOTD: c.MOTD,
 		Difficulties: rules.DifficultyIDs(), Clans: rules.Clans, Themes: rules.Themes,
 		MaxLevel: rules.MaxLevel, MaxNameLength: store.MaxNameLen}
 }

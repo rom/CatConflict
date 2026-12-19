@@ -39,7 +39,7 @@ export function rank(xp = get().xp) {
   return Math.floor(Math.sqrt(xp / 120)) + 1;
 }
 
-const TITLES = ['Kitten Cadet', 'Yarn Private', 'Whisker Corporal', 'Scratch Sergeant', 'Pounce Lieutenant', 'Purr Captain', 'Major Meowser', 'Colonel Clawsome', 'Brigadier Fluff', 'General Floof', 'Field Marshal Mittens', 'Supreme Cat Commander'];
+export const TITLES = ['Kitten Cadet', 'Yarn Private', 'Whisker Corporal', 'Scratch Sergeant', 'Pounce Lieutenant', 'Purr Captain', 'Major Meowser', 'Colonel Clawsome', 'Brigadier Fluff', 'General Floof', 'Field Marshal Mittens', 'Supreme Cat Commander'];
 export function rankTitle(r = rank()) {
   return TITLES[Math.min(TITLES.length - 1, Math.floor((r - 1) / 2))];
 }
