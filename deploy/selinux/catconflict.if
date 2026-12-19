@@ -1,0 +1,54 @@
+## <summary>Cat Conflict web game server.</summary>
+
+########################################
+## <summary>
+##	Read the Cat Conflict configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`catconflict_read_config',`
+	gen_require(`
+		type catconflict_etc_t;
+	')
+	files_search_etc($1)
+	list_dirs_pattern($1, catconflict_etc_t, catconflict_etc_t)
+	read_files_pattern($1, catconflict_etc_t, catconflict_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for Cat Conflict
+##	(e.g. for a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`catconflict_manage_certs',`
+	gen_require(`
+		type catconflict_etc_t, catconflict_cert_t;
+	')
+	files_search_etc($1)
+	search_dirs_pattern($1, catconflict_etc_t, catconflict_etc_t)
+	manage_files_pattern($1, catconflict_cert_t, catconflict_cert_t)
+')
+
+########################################
+## <summary>
+##	Manage the ACME webroot in the Cat Conflict state directory
+##	(certbot --webroot).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`catconflict_manage_var_lib',`
+	gen_require(`
+		type catconflict_var_lib_t;
+	')
+	files_search_var_lib($1)
+	manage_dirs_pattern($1, catconflict_var_lib_t, catconflict_var_lib_t)
+	manage_files_pattern($1, catconflict_var_lib_t, catconflict_var_lib_t)
+')

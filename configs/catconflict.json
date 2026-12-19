@@ -1,0 +1,55 @@
+{
+  // Cat Conflict server configuration (JSON with // line comments).
+  // Every key is also a flag (-kebab-case) and an environment variable
+  // (CATCONFLICT_UPPER_SNAKE). Precedence: flags > environment > this file
+  // > built-in defaults. Check with:  catconflict -config FILE -check-config
+  // Show the effective result with:   catconflict -config FILE -print-config
+
+  // --- network ---------------------------------------------------------------
+  "listen": "0.0.0.0",          // 127.0.0.1 = this machine only, :: = all IPv4+IPv6
+  "port": 8080,                 // the game port; ports < 1024 need CAP_NET_BIND_SERVICE
+  "trustedProxies": "",         // e.g. "127.0.0.1/32,::1/128" behind nginx or the arcade launcher
+  "frameAncestors": "'self'",   // who may show the game in a frame, e.g. "'self' https://arcade.example"
+
+  // --- TLS (scripts/gen-selfsigned.sh or scripts/letsencrypt.sh) --------------
+  "tlsCert": "",                // e.g. /etc/catconflict/tls/cert.pem
+  "tlsKey": "",                 // e.g. /etc/catconflict/tls/key.pem
+  "httpRedirectPort": 0,        // with TLS: plain HTTP port redirecting to HTTPS (80 for Let's Encrypt)
+  "acmeWebroot": "",            // e.g. /var/lib/catconflict/acme for certbot --webroot
+
+  // --- files -----------------------------------------------------------------
+  "dataDir": "/var/lib/catconflict",  // scores.json lives here
+  "staticDir": "",              // development only: serve web/ from disk
+
+  // --- logging ---------------------------------------------------------------
+  "logLevel": "info",           // debug, info, warn, error
+  "logFormat": "text",          // text or json
+
+  // --- top lists ---------------------------------------------------------------
+  "allowScores": true,          // false = the top lists are read-only
+  "maxScores": 100,             // entries kept per difficulty
+  "rateLimit": 20,              // API requests per second per client (burst 4x)
+  "scoreRateLimit": 6,          // score submissions per minute per client
+  "scoreBurst": 3,              // ... of which this many may come at once
+
+  // --- game defaults (players can change most of them in Settings) -------------
+  "title": "Cat Conflict",
+  "motd": "",                   // short message on the title screen (max 200 characters)
+  "defaultDifficulty": "normal", // super-easy, easy, normal, hard, super-hard, insane
+  "defaultTheme": "classic",    // classic, midnight, candy, desert, jungle, high-contrast
+  "demoIdle": 45,               // seconds on the title screen before the demo starts; 0 = never
+  "unlockAllLevels": false,     // true = all 40 levels playable from the start
+  "musicVolume": 70,            // 0-100
+  "sfxVolume": 80,              // 0-100
+  "exitUrl": "",                // where Quit goes outside the arcade launcher; "" = no Quit button
+
+  // --- built-in sandbox (Linux) -------------------------------------------------
+  "sandbox": true,              // master switch
+  "sandboxStrict": false,       // refuse to start if a mechanism is unavailable
+  "landlock": true,
+  "seccomp": true,
+  "dropCaps": true,
+  "noNewPrivs": true,
+  "user": "",                   // when started as root: switch to this user (e.g. catconflict)
+  "group": ""
+}

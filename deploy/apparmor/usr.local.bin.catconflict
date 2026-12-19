@@ -1,0 +1,81 @@
+# AppArmor profile for the Cat Conflict server (Debian, Ubuntu, SUSE).
+# Install (scripts/install.sh does this when AppArmor is enabled):
+#   sudo install -m 0644 deploy/apparmor/usr.local.bin.catconflict /etc/apparmor.d/
+#   sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.catconflict
+# Check:  sudo aa-status | grep catconflict
+#         cat /proc/$(pidof catconflict)/attr/current   ->  catconflict (enforce)
+#
+# The server listens, reads its configuration, TLS files and static assets
+# (embedded in the binary), and writes /var/lib/catconflict. It never
+# executes anything and never connects anywhere.
+abi <abi/3.0>,
+include <tunables/global>
+
+profile catconflict /usr/local/bin/catconflict flags=(enforce) {
+  include <abstractions/base>
+
+  # Only with the optional CAP_NET_BIND_SERVICE in the systemd unit
+  # (ports 80/443); the server drops it right after binding.
+  capability net_bind_service,
+  # Probed by the built-in sandbox and refused: not needed, keep quiet.
+  deny capability setpcap,
+  deny capability sys_admin,
+  deny capability setuid,
+  deny capability setgid,
+  deny capability dac_override,
+  deny capability dac_read_search,
+
+  # TCP listeners (accept only; there are no outbound connections to allow
+  # or deny at this layer, see Landlock/SELinux), journald stream on stdout.
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  deny network raw,
+  deny network packet,
+  deny network netlink,
+
+  # systemd's SIGTERM/SIGHUP; the Go runtime signals its own threads.
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=catconflict,
+
+  # the binary itself (static, no shared libraries)
+  /usr/local/bin/catconflict mr,
+
+  # configuration and TLS material: read only
+  /etc/catconflict/ r,
+  /etc/catconflict/** r,
+
+  # state: scores.json (atomic writes: temp file + rename)
+  owner /var/lib/catconflict/ rw,
+  owner /var/lib/catconflict/** rwk,
+  # ACME http-01 challenges, written by certbot (root) into the webroot
+  /var/lib/catconflict/acme/ r,
+  /var/lib/catconflict/acme/** r,
+
+  # read by the Go runtime and standard library
+  /etc/localtime r,
+  /usr/share/zoneinfo/ r,
+  /usr/share/zoneinfo/** r,
+  /etc/mime.types r,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  owner @{PROC}/@{pid}/stat r,
+  owner @{PROC}/@{pid}/status r,
+  owner @{PROC}/@{pid}/task/@{tid}/stat r,
+  owner @{PROC}/@{pid}/task/@{tid}/status r,
+  owner @{PROC}/@{pid}/cgroup r,
+  owner @{PROC}/@{pid}/mountinfo r,
+  /sys/fs/cgroup/** r,
+  /dev/null rw,
+
+  # nothing may be executed, traced or mounted
+  deny /** x,
+  deny ptrace,
+  deny mount,
+  deny umount,
+  deny pivot_root,
+  deny @{PROC}/sys/kernel/** w,
+  deny /etc/shadow r,
+  deny /etc/gshadow r,
+  deny @{HOME}/** rwx,
+}
