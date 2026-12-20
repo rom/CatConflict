@@ -37,6 +37,7 @@
   "motd": "",                   // short message on the title screen (max 200 characters)
   "defaultDifficulty": "normal", // super-easy, easy, normal, hard, super-hard, insane
   "defaultTheme": "classic",    // classic, midnight, candy, desert, jungle, high-contrast
+  "defaultLanguage": "auto",    // auto (the browser's language if we have it), en, sv
   "demoIdle": 45,               // seconds on the title screen before the demo starts; 0 = never
   "unlockAllLevels": false,     // true = all 40 levels playable from the start
   "musicVolume": 70,            // 0-100

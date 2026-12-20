@@ -32,6 +32,7 @@ Open <http://localhost:8080/> and press **Play**. Scores are kept in
 | `make test` | Go unit tests |
 | `make vet` | `go vet` + `gofmt` check |
 | `make check-js` | syntax check of every client module (`node --check`) |
+| `make check-i18n` | every translation has exactly the keys and `{placeholders}` of English |
 | `make run` | builds and runs on 127.0.0.1:8080 (`make run PORT=9000`) |
 | `make dev` | runs with `-static-dir web` (edit the client and reload the browser) |
 | `make release` | cross-builds linux/amd64 and linux/arm64 binaries into `dist/` with `SHA256SUMS` |
@@ -80,6 +81,7 @@ catconflict -version
 | `-motd` | `motd` | | message on the title screen (≤ 200 chars) |
 | `-default-difficulty` | `defaultDifficulty` | `normal` | `super-easy`, `easy`, `normal`, `hard`, `super-hard`, `insane` |
 | `-default-theme` | `defaultTheme` | `classic` | `classic`, `midnight`, `candy`, `desert`, `jungle`, `high-contrast` |
+| `-default-language` | `defaultLanguage` | `auto` | `auto`, `en`, `sv` — used when the browser prefers no language the game has |
 | `-demo-idle` | `demoIdle` | `45` | seconds idle on the title screen before the demo (0 = never) |
 | `-unlock-all-levels` | `unlockAllLevels` | `false` | all 40 levels playable from the start |
 | `-music-volume` | `musicVolume` | `70` | default music volume 0–100 |
@@ -93,7 +95,7 @@ catconflict -version
 Every flag also works as an environment variable, e.g.
 `CATCONFLICT_PORT=9000 CATCONFLICT_MOTD="LAN party tonight!" catconflict`.
 
-Players' own choices (difficulty, theme, volumes, keys…) are saved in their
+Players' own choices (difficulty, theme, language, volumes, keys…) are saved in their
 browser and override the server defaults.
 
 Signals: `SIGTERM`/`SIGINT` shut down gracefully, `SIGHUP` reloads the TLS
@@ -244,6 +246,18 @@ Default keys (all rebindable in *Settings → Controls*):
 | Pause | P / Esc | Start |
 | Mute | M | |
 | Fullscreen | F11 / G | |
+
+### Language
+
+The game speaks **English** and **Swedish**. On the first visit it follows
+the browser's preferred languages (`sv-SE`, `sv-FI`… → Swedish); if none
+matches it uses the server's `defaultLanguage`, and English after that.
+Players switch with the 🌐 button on the title screen (it cycles through
+the languages) or under *Settings → Gameplay → Language*, where
+*Automatic* goes back to following the browser. The choice is remembered
+in the browser. Everything is translated: menus, the HUD, tips, unit and
+boss names, level names, cutscene dialogue and even the painted signs on
+the battlefield. Player names and Top 10 entries are shown as entered.
 
 Settings also offer audio volumes, six colour themes plus an accent
 colour, interface size, graphics quality, reduced motion, screen shake, FPS

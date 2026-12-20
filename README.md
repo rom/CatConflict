@@ -30,6 +30,9 @@ served by a small, hardened Go server.
 * **Top 10** lists per difficulty, a **demo mode** (also starts when idle),
   rebindable keys, gamepad support, six colour themes, accent colour,
   interface scaling, reduced motion and more in **Settings**.
+* **English and Swedish** (*Svenska*): picked from the browser, switchable
+  any time from the title screen or *Settings → Gameplay*; adding a language
+  is one file (see [DESIGN.md](docs/DESIGN.md#languages-i18n)).
 * **Responsive**: crisp at any resolution from phones to 4K TVs.
 * **Hardened server**: Landlock, seccomp, no capabilities, strict CSP,
   systemd sandboxing, SELinux and AppArmor policies.
@@ -49,6 +52,18 @@ served by a small, hardened Go server.
 | *40 levels, 4 worlds, 6 difficulties* | *Top 10 per difficulty* |
 | ![Settings](docs/images/settings.jpg) | ![On a phone](docs/images/phone.jpg) |
 | *Themes, keys, audio and more* | *Phones and tablets work too* |
+
+### På svenska
+
+The game follows the browser's language; the 🌐 button on the title screen
+switches between English and Swedish at any time.
+
+| | |
+| --- | --- |
+| ![Bygga torn på kajerna](docs/images/sv-gameplay.jpg) | ![El Jaguar Grande i en mellansekvens](docs/images/sv-cutscene.jpg) |
+| *Fyrgränd: välj ett klantorn i byggringen* | *El Jaguar Grande hälsar på* |
+| ![Bankartan](docs/images/sv-level-map.jpg) | ![Så spelar du](docs/images/sv-howto.jpg) |
+| *Bankartan: 40 banor, 4 världar* | *Så spelar du* |
 
 ## Quick start
 
@@ -76,7 +91,7 @@ service with `sudo scripts/install.sh`.
 
 ```bash
 make dev        # serve web/ from disk: edit the client, reload the browser
-make test vet check-js
+make test vet check-js check-i18n
 ```
 
 The server is Go 1.24 with a single dependency (`golang.org/x/sys`); the

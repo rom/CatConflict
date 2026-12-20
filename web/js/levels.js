@@ -346,7 +346,7 @@ export function level(n) {
   const props = placeProps(r, world, roads, spots);
   const end = roads[0].points[roads[0].points.length - 1];
   const lv = {
-    n, world, name: LEVEL_NAMES[n - 1], roads, spots, props,
+    n, world, get name() { return LEVEL_NAMES[n - 1]; }, roads, spots, props,
     castle: { x: W - 70, y: Math.max(200, Math.min(H - 120, end.y)) },
     waves: makeWaves(r, n, roads.length),
     boss: bossKind(n), bosses: BOSS_PLAN[n] || [],

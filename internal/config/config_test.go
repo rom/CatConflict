@@ -97,6 +97,7 @@ func TestValidation(t *testing.T) {
 		{"-default-difficulty", "godlike"},
 		{"-default-difficulty", "superEasy"},
 		{"-default-theme", "neon"},
+		{"-default-language", "klingon"},
 		{"-demo-idle", "-1"},
 		{"-music-volume", "101"},
 		{"-sfx-volume", "-5"},
@@ -124,7 +125,7 @@ func TestValidation(t *testing.T) {
 	}
 	good := [][]string{
 		{"-port", "9000", "-listen", "::"},
-		{"-default-difficulty", "super-easy", "-default-theme", "high-contrast"},
+		{"-default-difficulty", "super-easy", "-default-theme", "high-contrast", "-default-language", "sv"},
 		{"-demo-idle", "0", "-music-volume", "0", "-sfx-volume", "100"},
 		{"-exit-url", "https://arcade.example/"},
 		{"-exit-url", "/"},
