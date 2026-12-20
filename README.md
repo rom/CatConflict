@@ -53,6 +53,18 @@ served by a small, hardened Go server.
 | ![Settings](docs/images/settings.jpg) | ![On a phone](docs/images/phone.jpg) |
 | *Themes, keys, audio and more* | *Phones and tablets work too* |
 
+### På svenska
+
+The game follows the browser's language; the 🌐 button on the title screen
+switches between English and Swedish at any time.
+
+| | |
+| --- | --- |
+| ![Bygga torn på kajerna](docs/images/sv-gameplay.jpg) | ![El Jaguar Grande i en mellansekvens](docs/images/sv-cutscene.jpg) |
+| *Fyrgränd: välj ett klantorn i byggringen* | *El Jaguar Grande hälsar på* |
+| ![Bankartan](docs/images/sv-level-map.jpg) | ![Så spelar du](docs/images/sv-howto.jpg) |
+| *Bankartan: 40 banor, 4 världar* | *Så spelar du* |
+
 ## Quick start
 
 ```bash
