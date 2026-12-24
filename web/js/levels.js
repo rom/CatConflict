@@ -4,20 +4,21 @@
 // the same level 17.
 
 import { W, H, LEVELS } from './config.js';
+import { N_ } from './i18n.js';
 import { rng } from './rng.js';
 import { ENEMIES, BOSSES } from './roster.js';
 
 const COLS = 16, ROWS = 9, CELL = 100;
 
 export const LEVEL_NAMES = [
-  'Sunbeam Lane', 'Garbage Can Gulch', 'Picket Fence Pass', 'Laundry Line Lookout', 'Lynx at the Gate',
-  'Flowerpot Plaza', 'The Sleeping Dog Detour', 'Spots Before Your Eyes', 'Mailbox Mayhem', 'Turbo Chita\'s Sprint',
-  'Smelly Pier', 'Crate Expectations', 'Tuna Tuesday', 'Net Profit', 'Puma Pete\'s Heist',
-  'Lighthouse Lane', 'Barnacle Boulevard', 'Return of the Tufts', 'Seagull Squabble', 'El Jaguar Grande\'s Ring',
-  'Sandbox of Doom', 'Pyramid Scheme', 'Oasis Optional', 'Riddles of the Sphinx', 'Velvet Shadows',
-  'Valley of the Cat Kings', 'Mummy\'s Nap Time', 'Scarab Shuffle', 'The Great Litterbox Dunes', 'General Stripes Attacks',
-  'Golden Grasslands', 'Acacia Ambush', 'Watering Hole Wars', 'Termite Towers', 'Snow in the Savannah?!',
-  'Stampede Street', 'The Roaring Ridge', 'Big Cat Reunion', 'Gates of the Lion Palace', 'Emperor Lionel\'s Last Stand',
+  N_('Sunbeam Lane'), N_('Garbage Can Gulch'), N_('Picket Fence Pass'), N_('Laundry Line Lookout'), N_('Lynx at the Gate'),
+  N_('Flowerpot Plaza'), N_('The Sleeping Dog Detour'), N_('Spots Before Your Eyes'), N_('Mailbox Mayhem'), N_('Turbo Chita\'s Sprint'),
+  N_('Smelly Pier'), N_('Crate Expectations'), N_('Tuna Tuesday'), N_('Net Profit'), N_('Puma Pete\'s Heist'),
+  N_('Lighthouse Lane'), N_('Barnacle Boulevard'), N_('Return of the Tufts'), N_('Seagull Squabble'), N_('El Jaguar Grande\'s Ring'),
+  N_('Sandbox of Doom'), N_('Pyramid Scheme'), N_('Oasis Optional'), N_('Riddles of the Sphinx'), N_('Velvet Shadows'),
+  N_('Valley of the Cat Kings'), N_('Mummy\'s Nap Time'), N_('Scarab Shuffle'), N_('The Great Litterbox Dunes'), N_('General Stripes Attacks'),
+  N_('Golden Grasslands'), N_('Acacia Ambush'), N_('Watering Hole Wars'), N_('Termite Towers'), N_('Snow in the Savannah?!'),
+  N_('Stampede Street'), N_('The Roaring Ridge'), N_('Big Cat Reunion'), N_('Gates of the Lion Palace'), N_('Emperor Lionel\'s Last Stand'),
 ];
 
 // Which big cat shows up where. 'boss' levels end with a big boss, 'mini'

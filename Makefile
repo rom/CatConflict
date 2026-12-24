@@ -24,12 +24,12 @@ vet:
 fmt:
 	gofmt -s -w cmd internal web
 
-# syntax check of the web client (skipped when node is not installed)
+# syntax check of the web client and its translations (skipped when node is not installed)
 check-js:
 	@if command -v node >/dev/null 2>&1; then \
 	  find web/js -name '*.js' -o -name '*.mjs' | sort | while read -r f; do \
 	    node --check "$$f" || exit 1; \
-	  done && echo "check-js: ok"; \
+	  done && node --test tools/i18n.test.mjs && echo "check-js: ok"; \
 	else echo "check-js: node not found, skipped"; fi
 
 # run with the embedded client (make run PORT=9000)

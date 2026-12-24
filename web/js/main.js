@@ -16,6 +16,8 @@ import * as audio from './audio.js';
 import { scriptFor, Cutscene } from './cutscene.js';
 import * as input from './input.js';
 import { portrait } from './portraits.js';
+import { t as tr, N_, locale, liveText, pickLang, setLang, onLang } from './i18n.js';
+import { mountFlags, showFlags } from './flags.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -62,7 +64,9 @@ const renderer = new Renderer(canvas);
 
 async function boot() {
   app.cfg = await api.getConfig();
-  settings.load(app.cfg);
+  setLang(pickLang(settings.load(app.cfg).lang)); // before the first screen
+  mountFlags((code) => settings.set('lang', code));
+  onLang(langChanged);
   profile.load();
   settings.applyLook();
   applySettings();
@@ -105,6 +109,9 @@ function showScreens() {
   for (const s of SCREENS) $('scr-' + s).hidden = s !== top;
   $('hud').hidden = !(app.mode === 'play' || app.mode === 'demo') || (top && top !== 'pause' && top !== 'result' && top !== 'settings' && top !== 'howto');
   $('demo-tag').hidden = app.mode !== 'demo';
+  const flags = !!top && top !== 'cutscene' && app.mode !== 'demo';
+  showFlags(flags);
+  $('hud').classList.toggle('with-flags', flags);
   if (top && top !== 'cutscene') {
     const root = $('scr-' + top);
     requestAnimationFrame(() => {
@@ -145,6 +152,24 @@ function enter(name) {
   else if (name === 'howto') renderHowto();
   else if (name === 'profile') renderProfile();
 }
+
+/** Shows everything the code has written in the new language. */
+function langChanged() {
+  for (const k of Object.keys(hudCache)) delete hudCache[k];
+  renderTitle();
+  if (app.game && app.mode !== 'title') $('hud-level').textContent = levelTitle(app.game.lv.n);
+  delete $('howto-body').dataset.done;
+  for (const s of app.stack) {
+    if (s === 'profile') renderProfile(pickedClan, $('profile-name').value);
+    else if (s === 'pause') pauseInfo();
+    else if (s === 'result') resultTexts();
+    else enter(s);
+  }
+  showScreens();
+}
+
+const levelTitle = (n) => `${n}. ${tr(LEVEL_NAMES[n - 1])}`;
+const rankLine = () => tr('{title} (rank {n})', { title: tr(profile.rankTitle()), n: profile.rank() });
 
 function toast(text, sub, ms = 2400) {
   const t = $('toast');
@@ -191,20 +216,19 @@ function renderTitle() {
     const c = el('canvas');
     chip.append(c);
     const info = el('div');
-    info.append(el('b', '', p.name || 'Commander'), el('small', '', `${profile.rankTitle()} · Rank ${profile.rank()} · ⭐ ${profile.totalStars()}`));
+    info.append(el('b', '', p.name || tr('Commander')), el('small', '', `${tr(profile.rankTitle())} · ${tr('Rank {n}', { n: profile.rank() })} · ⭐ ${profile.totalStars()}`));
     chip.append(info);
     requestAnimationFrame(() => portrait(c, heroLook(p.clan), 'head'));
   } else {
-    chip.append(el('small', '', 'New recruit? Press Play to choose your clan!'));
+    chip.append(el('small', '', tr('New recruit? Press Play to choose your clan!')));
   }
 }
 
 // --- profile / clan --------------------------------------------------------------
 
 let pickedClan = null;
-function renderProfile() {
-  const p = profile.get();
-  pickedClan = p.clan || 'tabby';
+function renderProfile(clan = profile.get().clan || 'tabby', name = profile.get().name || '') {
+  pickedClan = clan;
   const grid = $('clan-grid');
   grid.textContent = '';
   for (const id of CLAN_IDS) {
@@ -213,7 +237,7 @@ function renderProfile() {
     b.type = 'button';
     b.dataset.clan = id;
     const cv = el('canvas');
-    b.append(cv, el('b', '', c.name), el('small', '', c.blurb));
+    b.append(cv, el('b', '', tr(c.name)), el('small', '', tr(c.blurb)));
     b.addEventListener('click', () => {
       pickedClan = id;
       for (const x of grid.children) x.classList.toggle('sel', x.dataset.clan === id);
@@ -222,7 +246,7 @@ function renderProfile() {
     grid.append(b);
     requestAnimationFrame(() => portrait(cv, heroLook(id), 'full', { action: id === pickedClan ? 'cheer' : 'idle' }));
   }
-  $('profile-name').value = p.name || '';
+  $('profile-name').value = name;
 }
 
 function profileOk() {
@@ -261,14 +285,14 @@ function renderMap() {
   if (app.mapLevel > max) app.mapLevel = max;
   if (!renderMap.opened) { app.mapLevel = Math.min(max, Math.max(1, max)); app.mapWorld = Math.ceil(app.mapLevel / 10); renderMap.opened = true; }
   audio.playMusic('map', { fade: 1 });
-  $('map-title').textContent = `${p.name || 'Commander'}'s campaign`;
+  $('map-title').textContent = tr('{name}\'s campaign', { name: p.name || tr('Commander') });
   const ms = $('map-stats');
   ms.textContent = '';
-  ms.append(el('span', '', `🎖️ ${profile.rankTitle()} (rank ${profile.rank()})`), el('span', '', `✨ ${p.xp} XP`), el('span', '', `💚 Stamina ${p.stamina}`), el('span', '', `💪 Strength ${p.strength}`), el('span', '', `⭐ ${profile.totalStars()}/${LEVELS * 3}`));
+  ms.append(el('span', '', `🎖️ ${rankLine()}`), el('span', '', `✨ ${p.xp} XP`), el('span', '', `💚 ${tr('Stamina {n}', { n: p.stamina })}`), el('span', '', `💪 ${tr('Strength {n}', { n: p.strength })}`), el('span', '', `⭐ ${profile.totalStars()}/${LEVELS * 3}`));
   const tabs = $('world-tabs');
   tabs.textContent = '';
   WORLDS.forEach((w, i) => {
-    const b = el('button', 'tab' + (app.mapWorld === i + 1 ? ' active' : ''), `${i + 1}. ${w.name}`);
+    const b = el('button', 'tab' + (app.mapWorld === i + 1 ? ' active' : ''), `${i + 1}. ${tr(w.name)}`);
     b.addEventListener('click', () => { app.mapWorld = i + 1; app.mapLevel = Math.min(max, i * 10 + 1); renderMap(); audio.sfx('page_turn'); });
     tabs.append(b);
   });
@@ -283,9 +307,9 @@ function renderMap() {
     const st = profile.starsFor(n, diff);
     b.append(el('small', '', '★'.repeat(st) + '☆'.repeat(3 - st)));
     if (kind) b.append(el('span', 'tag', kind === 'mega' ? '👑' : kind === 'boss' ? '💀' : '😼'));
-    b.title = `${n}. ${LEVEL_NAMES[n - 1]}`;
+    b.title = levelTitle(n);
     b.addEventListener('click', () => {
-      if (n > max) { audio.sfx('error'); b.title = 'Win level ' + (n - 1) + ' first!'; return; }
+      if (n > max) { audio.sfx('error'); b.title = tr('Win level {n} first!', { n: n - 1 }); return; }
       if (app.mapLevel === n) { startRun(n); return; }
       app.mapLevel = n;
       audio.sfx('click');
@@ -301,12 +325,12 @@ function renderMap() {
   const cv = el('canvas');
   info.append(cv);
   const txt = el('div');
-  txt.append(el('b', '', `${lv.n}. ${lv.name}`));
-  const bosses = lv.bosses.map((id) => BOSSES[id].name).join(', ');
-  txt.append(el('div', '', `${WORLDS[lv.world - 1].name} · ${lv.waves.length} waves · ${lv.roads.length} road${lv.roads.length > 1 ? 's' : ''}`));
-  if (bosses) txt.append(el('div', '', `⚠️ ${lv.boss === 'mega' ? 'MEGA BOSS' : lv.boss === 'boss' ? 'BOSS' : 'Mini boss'}: ${bosses}`));
+  txt.append(el('b', '', levelTitle(lv.n)));
+  const bosses = lv.bosses.map((id) => tr(BOSSES[id].name)).join(', ');
+  txt.append(el('div', '', `${tr(WORLDS[lv.world - 1].name)} · ${tr('{n} waves', { n: lv.waves.length })} · ${lv.roads.length > 1 ? tr('{n} roads', { n: lv.roads.length }) : tr('1 road')}`));
+  if (bosses) txt.append(el('div', '', `⚠️ ${lv.boss === 'mega' ? tr('MEGA BOSS') : lv.boss === 'boss' ? tr('BOSS') : tr('Mini boss')}: ${bosses}`));
   const unlocks = TOWER_ORDER.filter((c) => TOWERS[c].unlock === lv.n);
-  if (unlocks.length) txt.append(el('div', '', `🆕 New tower: ${unlocks.map((c) => CLANS[c].name).join(', ')}`));
+  if (unlocks.length) txt.append(el('div', '', `🆕 ${tr('New tower: {names}', { names: unlocks.map((c) => tr(CLANS[c].name)).join(', ') })}`));
   info.append(txt);
   const bossSpec = lv.bosses.length ? BOSSES[lv.bosses[lv.bosses.length - 1]].look : null;
   requestAnimationFrame(() => portrait(cv, bossSpec || ENEMIES[pickEnemyFor(lv.n)].look, 'head', { mood: 'angry' }));
@@ -314,8 +338,8 @@ function renderMap() {
   const row = $('diff-row');
   row.textContent = '';
   for (const d of DIFFICULTIES) {
-    const b = el('button', 'diff' + (d.id === diff ? ' active' : ''), `${d.emoji} ${d.name}`);
-    b.title = d.blurb;
+    const b = el('button', 'diff' + (d.id === diff ? ' active' : ''), `${d.emoji} ${tr(d.name)}`);
+    b.title = tr(d.blurb);
     b.addEventListener('click', () => { settings.set('difficulty', d.id); audio.sfx('click'); renderMap(); row.querySelector('.active')?.focus(); });
     row.append(b);
   }
@@ -372,9 +396,9 @@ function startLevel(n, skipCuts) {
   $('btn-speed').textContent = '1×';
   heroCard();
   const lv = app.game.lv;
-  $('hud-level').textContent = `${lv.n}. ${lv.name}`;
+  $('hud-level').textContent = levelTitle(n);
   audio.playMusic({ kind: 'level', level: n, world: lv.world, boss: lv.boss || false }, { fade: 1.5, intensity: 0.25 });
-  toast(`Level ${n}`, lv.name, 2600);
+  toast(tr('Level {n}', { n }), tr(lv.name), 2600);
   canvas.focus?.();
 }
 
@@ -388,11 +412,15 @@ function pause() {
   if (app.mode !== 'play' || app.paused || app.game.state === 'won' || app.game.state === 'lost') return;
   app.paused = true;
   closeMenus();
-  const g = app.game;
-  $('pause-info').textContent = `Level ${g.lv.n} · wave ${Math.max(0, g.waveIndex + 1)}/${g.lv.waves.length} · ${difficulty(app.run.difficulty).name}`;
+  pauseInfo();
   setScreen('pause');
   audio.pauseAll();
   audio.sfx('click');
+}
+
+function pauseInfo() {
+  const g = app.game;
+  $('pause-info').textContent = `${tr('Level {n}', { n: g.lv.n })} · ${tr('wave {n}/{total}', { n: Math.max(0, g.waveIndex + 1), total: g.lv.waves.length })} · ${tr(difficulty(app.run.difficulty).name)}`;
 }
 
 function resume() {
@@ -424,14 +452,15 @@ function levelOver(won) {
   showResult(res, !won || g.lv.n === LEVELS);
 }
 
-function showResult(res, runOver) {
+function showResult(res, runOver, ended = false) {
   app.lastResult = res;
+  app.runOver = runOver;
+  app.runEnded = ended;
   const run = app.run;
   app.paused = true;
   closeMenus();
   setScreen('result');
   audio.playMusic(res.won ? 'victory' : 'defeat', { fade: 0.6 });
-  $('result-title').textContent = res.won ? (res.n === LEVELS ? 'THE EMPEROR IS NAPPING!' : ['Victory!', 'Purr-fect!', 'Claw-some!', 'Meow-velous!'][res.n % 4]) : ['The castle fell!', 'Cat-astrophe!', 'Hiss-terical defeat!'][res.n % 3];
   drawResultArt(res);
   const st = $('result-stars');
   st.textContent = '';
@@ -441,28 +470,39 @@ function showResult(res, runOver) {
     st.append(s);
     if (i < res.stars) setTimeout(() => audio.sfx('star', { pitch: 1 + i * 0.12 }), 250 + i * 300);
   }
-  const lines = $('result-lines');
-  lines.textContent = '';
-  const add = (a, b, cls) => { const x = el('span', cls, a), y = el('span', cls, b); lines.append(x, y); };
-  add('Level', `${res.n}. ${LEVEL_NAMES[res.n - 1]}`);
-  add('Invaders napped', String(res.kills));
-  add('Lives left', `${res.lives}/${res.maxLives}`);
-  if (res.early) add('Early-call bonus', '+' + res.early);
-  if (res.won) add('Level bonus', '+' + res.bonus);
-  add('Level score', res.score.toLocaleString());
-  add('Run total', run.score.toLocaleString(), 'total');
-  const gains = $('result-gains');
-  gains.textContent = '';
-  if (res.won) {
-    gains.append(el('div', 'gain', `✨ +${res.reward.xp} XP`), el('div', 'gain', `💚 +${res.reward.stamina} stamina`), el('div', 'gain', `💪 +${res.reward.strength} strength`));
-    if (res.change.rankUp) { gains.append(el('div', 'gain', `🎖️ Rank ${res.change.rank}: ${profile.rankTitle(res.change.rank)}!`)); setTimeout(() => audio.sfx('level_up'), 1200); }
-  }
+  if (res.won && res.change.rankUp) setTimeout(() => audio.sfx('level_up'), 1200);
   // submit form only when the run is over
   const form = $('submit-form');
   form.hidden = !(runOver && run.score > 0 && app.cfg.allowScores && !run.submitted);
-  $('submit-msg').textContent = '';
+  liveText($('submit-msg'), null);
   $('submit-btn').disabled = false;
   $('submit-name').value = profile.get().name || '';
+  resultTexts();
+  if (!form.hidden) requestAnimationFrame(() => $('submit-name').focus());
+}
+
+/** Title, numbers and buttons of the result screen, in the current language. */
+function resultTexts() {
+  const res = app.lastResult, run = app.run;
+  $('result-title').textContent = app.runEnded ? tr('Run ended')
+    : res.won ? (res.n === LEVELS ? tr('THE EMPEROR IS NAPPING!') : [tr('Victory!'), tr('Purr-fect!'), tr('Claw-some!'), tr('Meow-velous!')][res.n % 4])
+      : [tr('The castle fell!'), tr('Cat-astrophe!'), tr('Hiss-terical defeat!')][res.n % 3];
+  const lines = $('result-lines');
+  lines.textContent = '';
+  const add = (a, b, cls) => { const x = el('span', cls, a), y = el('span', cls, b); lines.append(x, y); };
+  add(tr('Level'), levelTitle(res.n));
+  add(tr('Invaders napped'), String(res.kills));
+  add(tr('Lives left'), `${res.lives}/${res.maxLives}`);
+  if (res.early) add(tr('Early-call bonus'), '+' + res.early);
+  if (res.won) add(tr('Level bonus'), '+' + res.bonus);
+  add(tr('Level score'), res.score.toLocaleString(locale()));
+  add(tr('Run total'), run.score.toLocaleString(locale()), 'total');
+  const gains = $('result-gains');
+  gains.textContent = '';
+  if (res.won) {
+    gains.append(el('div', 'gain', `✨ +${res.reward.xp} XP`), el('div', 'gain', `💚 ${tr('+{n} stamina', { n: res.reward.stamina })}`), el('div', 'gain', `💪 ${tr('+{n} strength', { n: res.reward.strength })}`));
+    if (res.change.rankUp) gains.append(el('div', 'gain', `🎖️ ${tr('Rank {n}: {title}!', { n: res.change.rank, title: tr(profile.rankTitle(res.change.rank)) })}`));
+  }
   const menu = $('result-menu');
   menu.textContent = '';
   const btn = (label, fn, primary) => {
@@ -472,15 +512,14 @@ function showResult(res, runOver) {
     menu.append(b);
     return b;
   };
-  if (res.won && res.n < LEVELS && !runOver) {
-    btn('▶ Next level', () => startLevel(res.n + 1), true);
-    btn('🏁 End run', () => { showResult({ ...res }, true); });
+  if (res.won && res.n < LEVELS && !app.runOver) {
+    btn('▶ ' + tr('Next level'), () => startLevel(res.n + 1), true);
+    btn('🏁 ' + tr('End run'), () => { showResult({ ...res }, true); });
   } else if (!res.won) {
-    btn('↻ Try again', () => { startRun(res.n); }, form.hidden);
+    btn('↻ ' + tr('Try again'), () => { startRun(res.n); }, $('submit-form').hidden);
   }
-  btn('🗺️ Level map', () => { leaveToMap(); });
-  btn('🏆 Top 10', () => { push('top10'); });
-  if (!form.hidden) requestAnimationFrame(() => $('submit-name').focus());
+  btn('🗺️ ' + tr('Level map'), () => { leaveToMap(); });
+  btn('🏆 ' + tr('Top 10'), () => { push('top10'); });
 }
 
 function leaveToMap() {
@@ -496,7 +535,7 @@ async function submitScore(e) {
   const name = $('submit-name').value.trim().slice(0, app.cfg.maxNameLength || 16);
   if (!name) return;
   $('submit-btn').disabled = true;
-  $('submit-msg').textContent = 'Sending…';
+  liveText($('submit-msg'), () => tr('Sending…'));
   const entry = {
     name, score: run.score, level: run.last, difficulty: run.difficulty, clan: run.clan, stars: run.stars,
     durationSec: Math.round((performance.now() - run.start) / 1000), demo: false,
@@ -505,12 +544,12 @@ async function submitScore(e) {
   if (r && r.ok) {
     run.submitted = true;
     app.lastSubmit = { name, score: run.score, difficulty: run.difficulty };
-    $('submit-msg').textContent = r.rank ? `You placed #${r.rank}! 🎉` : 'Saved — but not quite Top 10 material yet.';
+    liveText($('submit-msg'), () => (r.rank ? tr('You placed #{rank}! 🎉', { rank: r.rank }) : tr('Saved — but not quite Top 10 material yet.')));
     audio.sfx(r.rank && r.rank <= 10 ? 'party_horn' : 'coin');
     if (!profile.get().name) { profile.get().name = name; profile.save(); }
     setTimeout(() => { $('submit-form').hidden = true; }, 1600);
   } else {
-    $('submit-msg').textContent = (r && r.error) || 'Could not reach the scoreboard.';
+    liveText($('submit-msg'), () => (r && r.error ? tr(r.error) : tr('Could not reach the scoreboard.')));
     $('submit-btn').disabled = false;
     audio.sfx('error');
   }
@@ -520,8 +559,7 @@ function endRunNow() {
   // from the pause menu: count the current level as lost
   if (app.mode !== 'play' || !app.game) return;
   app.run.score += app.game.score;
-  showResult({ won: false, n: app.game.lv.n, stars: 0, score: app.game.score, kills: app.game.kills, lives: app.game.lives, maxLives: app.game.maxLives, early: app.game.earlyBonus, bonus: 0 }, true);
-  $('result-title').textContent = 'Run ended';
+  showResult({ won: false, n: app.game.lv.n, stars: 0, score: app.game.score, kills: app.game.kills, lives: app.game.lives, maxLives: app.game.maxLives, early: app.game.earlyBonus, bonus: 0 }, true, true);
 }
 
 function drawResultArt(res) {
@@ -612,12 +650,12 @@ function startDemo() {
     app.endTimer = -1;
     closeMenus();
     setScreen(null);
-    $('hud-level').textContent = `${n}. ${app.game.lv.name}`;
+    $('hud-level').textContent = levelTitle(n);
     $('btn-speed').textContent = '1×';
     heroCard();
-    $('hero-name').textContent = 'Demo commander';
+    $('hero-name').textContent = tr('Demo commander');
     audio.playMusic({ kind: 'level', level: n, world: app.game.lv.world, boss: app.game.lv.boss || false }, { fade: 1.2, intensity: 0.4 });
-    toast('DEMO', `Level ${n}: ${app.game.lv.name}`);
+    toast(tr('DEMO'), tr('Level {n}: {name}', { n, name: tr(app.game.lv.name) }));
     showScreens();
   };
   const lv = getLevel(n);
@@ -764,11 +802,11 @@ function onGameEvent(ev, g) {
     case 'early': s('coins'); break;
     case 'wave':
       s(ev.boss ? 'boss_warning' : 'wave_start');
-      if (app.mode === 'play' || app.mode === 'demo') toast(ev.index === ev.total - 1 ? 'Final wave!' : `Wave ${ev.index + 1}`, ev.boss ? 'Something BIG is coming…' : null, 1800);
+      if (app.mode === 'play' || app.mode === 'demo') toast(ev.index === ev.total - 1 ? tr('Final wave!') : tr('Wave {n}', { n: ev.index + 1 }), ev.boss ? tr('Something BIG is coming…') : null, 1800);
       break;
     case 'boss':
       s(ROAR[ev.kind] || 'roar_big');
-      toast(ev.name, '“' + ev.quote + '”', 3600);
+      toast(tr(ev.name), '“' + tr(ev.quote) + '”', 3600);
       break;
     case 'death':
       if (ev.boss) { s('explosion'); s('yowl', { delay: 0.1 }); s('confetti', { delay: 0.3 }); }
@@ -791,13 +829,13 @@ function onGameEvent(ev, g) {
     case 'heal': s('heal', { vol: 0.5 }); break;
     case 'leap': s('boing'); break;
     case 'dash': s('dash'); break;
-    case 'steal': s('coins'); toast('Yoink!', `The puma stole ${ev.amount} 🐟`, 1600); break;
+    case 'steal': s('coins'); toast(tr('Yoink!'), tr('The puma stole {n} 🐟', { n: ev.amount }), 1600); break;
     case 'slam': s('thud'); break;
     case 'stealth': s('whoosh'); break;
     case 'summon': s('roar_small'); break;
     case 'frost': s('freeze'); break;
     case 'roar': s('roar_mega'); break;
-    case 'phase': s('cymbal'); s('roar_mega', { delay: 0.2 }); toast(`Phase ${ev.phase}!`, 'The Emperor calls his royal guard!', 2400); break;
+    case 'phase': s('cymbal'); s('roar_mega', { delay: 0.2 }); toast(tr('Phase {n}!', { n: ev.phase }), tr('The Emperor calls his royal guard!'), 2400); break;
     case 'won': s('victory'); app.endTimer = 1.8; break;
     case 'lost': s('defeat'); app.endTimer = 1.6; break;
     default: break;
@@ -824,14 +862,14 @@ function hud(g) {
   setText('hud-lives', String(g.lives));
   setText('hud-gold', String(Math.floor(g.gold)));
   setText('hud-wave', `${Math.max(0, g.waveIndex + 1)}/${g.lv.waves.length}`);
-  setText('hud-score', ((app.run ? app.run.score : 0) + g.score).toLocaleString());
+  setText('hud-score', ((app.run ? app.run.score : 0) + g.score).toLocaleString(locale()));
   // wave button
   const wb = $('btn-wave');
   const can = g.canCallWave() && app.mode === 'play';
   wb.classList.toggle('off', !can);
   wb.disabled = !can;
   const bonus = Math.round(Math.max(0, g.waveTimer) * 1.5);
-  setText('wave-label', g.state === 'ready' ? 'Start!' : can ? `+${bonus} 🐟` : '…');
+  setText('wave-label', g.state === 'ready' ? tr('Start!') : can ? `+${bonus} 🐟` : '…');
   const frac = g.state === 'ready' ? 1 : Math.max(0, Math.min(1, g.waveTimer / 22));
   const off = String(Math.round(120 * (1 - frac)));
   if (hudCache.ring !== off) { hudCache.ring = off; $('wave-ring').style.strokeDashoffset = off; }
@@ -840,13 +878,13 @@ function hud(g) {
   const b = g.bossOnField;
   $('bossbar').hidden = !b;
   if (b) {
-    setText('boss-name', `${b.def.name} — ${b.def.title}`);
+    setText('boss-name', `${tr(b.def.name)} — ${tr(b.def.title)}`);
     $('boss-fill').style.width = Math.max(0, (b.hp / b.maxHp) * 100).toFixed(1) + '%';
   }
   // hero
   const h = g.hero;
   $('hero-hp').style.width = (h.dead > 0 ? 0 : Math.max(0, h.hp / h.maxHp) * 100).toFixed(1) + '%';
-  setText('hero-stats', h.dead > 0 ? `Respawning… ${Math.ceil(h.dead)}` : `Rank ${h.rank} · ⚔️ ${Math.round(h.dmg)} · ❤️ ${Math.round(h.maxHp)}`);
+  setText('hero-stats', h.dead > 0 ? `${tr('Respawning…')} ${Math.ceil(h.dead)}` : `${tr('Rank {n}', { n: h.rank })} · ⚔️ ${Math.round(h.dmg)} · ❤️ ${Math.round(h.maxHp)}`);
   setText('ability-cd', h.ability > 0 ? String(Math.ceil(h.ability)) : '');
 }
 
@@ -900,7 +938,7 @@ function openBuildMenu(i) {
     b.style.top = y + 'rem';
     const cv = el('canvas');
     b.append(cv);
-    b.append(el('span', 'cost', locked ? `Lv ${def.unlock}` : `${def.cost[0]} 🐟`));
+    b.append(el('span', 'cost', locked ? tr('Lv {n}', { n: def.unlock }) : `${def.cost[0]} 🐟`));
     const key = (settings.get().keys['tower' + (k + 1)] || [])[0];
     if (key) b.append(el('span', 'key', settings.keyName(key)));
     b.addEventListener('pointerenter', () => { app.menuItem = k; buildTip(); });
@@ -930,21 +968,21 @@ function buildTip() {
   const tip = m.querySelector('.bm-tip');
   const c = CLANS[clan], def = TOWERS[clan];
   tip.textContent = '';
-  tip.append(el('b', '', c.name), document.createTextNode(def.unlock > g.lv.n ? `Unlocks at level ${def.unlock}. ${c.blurb}` : `${c.blurb} (${def.cost[0]} 🐟)`));
+  tip.append(el('b', '', tr(c.name)), document.createTextNode(def.unlock > g.lv.n ? `${tr('Unlocks at level {n}.', { n: def.unlock })} ${tr(c.blurb)}` : `${tr(c.blurb)} (${def.cost[0]} 🐟)`));
 }
 
 function tryBuild(clan) {
   const g = app.game;
   if (ui.selectedSpot == null) return;
   const def = TOWERS[clan];
-  if (def.unlock > g.lv.n) { audio.sfx('error'); toast('Locked', `${CLANS[clan].name} join at level ${def.unlock}`, 1600); return; }
+  if (def.unlock > g.lv.n) { audio.sfx('error'); toast(tr('Locked'), tr('{name} join at level {n}', { name: tr(CLANS[clan].name), n: def.unlock }), 1600); return; }
   const i = ui.selectedSpot;
   if (g.build(i, clan)) {
     closeMenus();
     for (const ev of g.drainEvents()) onGameEvent(ev, g);
   } else {
     for (const ev of g.drainEvents()) onGameEvent(ev, g);
-    toast('Not enough fish!', `${CLANS[clan].short} costs ${def.cost[0]} 🐟`, 1400);
+    toast(tr('Not enough fish!'), tr('{name} costs {n} 🐟', { name: tr(CLANS[clan].short), n: def.cost[0] }), 1400);
   }
 }
 
@@ -956,7 +994,7 @@ function openTowerMenu(t) {
   const cost = g.upgradeCost(t);
   const up = el('button', 'bm-item act' + (cost != null && g.gold < cost ? ' poor' : '') + (cost == null ? ' locked' : ''), cost == null ? '★' : '⬆️');
   up.type = 'button';
-  up.append(el('span', 'cost', cost == null ? 'MAX' : `${cost} 🐟`));
+  up.append(el('span', 'cost', cost == null ? tr('MAX') : `${cost} 🐟`));
   const k1 = (settings.get().keys.upgrade || [])[0];
   if (k1) up.append(el('span', 'key', settings.keyName(k1)));
   up.style.left = '0rem';
@@ -973,7 +1011,7 @@ function openTowerMenu(t) {
   const tip = el('div', 'bm-tip');
   const c = CLANS[t.clan];
   const st = TOWERS[t.clan].levels[t.level - 1];
-  tip.append(el('b', '', `${c.name} · level ${t.level}`), document.createTextNode(towerStats(t.clan, st)));
+  tip.append(el('b', '', `${tr(c.name)} · ${tr('level {n}', { n: t.level })}`), document.createTextNode(towerStats(t.clan, st)));
   tip.style.top = '7.4rem';
   m.append(up, sell, tip);
   m.hidden = false;
@@ -986,11 +1024,11 @@ function towerStats(clan, st) {
   if (st.dps) parts.push(`🔥 ${st.dps}/s`);
   if (st.rate) parts.push(`⏱ ${st.rate}s`);
   if (st.range) parts.push(`🎯 ${st.range}`);
-  if (st.guards) parts.push(`🛡️ ${st.guards} guards`);
-  if (st.splash) parts.push(`💥 splash`);
-  if (st.slow) parts.push(`❄️ slow ${Math.round(st.slow * 100)}%`);
-  if (st.buffDmg) parts.push(`🎉 +${Math.round(st.buffDmg * 100)}% dmg`);
-  if (TOWERS[clan].air) parts.push('🪂 hits flyers');
+  if (st.guards) parts.push(`🛡️ ${tr('{n} guards', { n: st.guards })}`);
+  if (st.splash) parts.push(`💥 ${tr('splash')}`);
+  if (st.slow) parts.push(`❄️ ${tr('slow {n}%', { n: Math.round(st.slow * 100) })}`);
+  if (st.buffDmg) parts.push(`🎉 ${tr('+{n}% dmg', { n: Math.round(st.buffDmg * 100) })}`);
+  if (TOWERS[clan].air) parts.push('🪂 ' + tr('hits flyers'));
   return parts.join(' · ');
 }
 
@@ -1293,14 +1331,14 @@ function bindDom() {
 async function renderTop() {
   const tabs = $('top-tabs');
   tabs.textContent = '';
-  for (const d of [{ id: 'all', name: 'All', emoji: '🌍' }, ...DIFFICULTIES]) {
-    const b = el('button', 'tab' + (app.topTab === d.id ? ' active' : ''), `${d.emoji} ${d.name}`);
+  for (const d of [{ id: 'all', name: N_('All'), emoji: '🌍' }, ...DIFFICULTIES]) {
+    const b = el('button', 'tab' + (app.topTab === d.id ? ' active' : ''), `${d.emoji} ${tr(d.name)}`);
     b.addEventListener('click', () => { app.topTab = d.id; renderTop(); audio.sfx('page_turn'); });
     tabs.append(b);
   }
   const list = $('toplist');
   list.textContent = '';
-  list.append(el('li', 'empty', 'Fetching the hall of fame…'));
+  list.append(el('li', 'empty', tr('Fetching the hall of fame…')));
   const tab = app.topTab;
   let entries = null;
   try { entries = await api.getScores(tab, 10); } catch { entries = null; }
@@ -1309,7 +1347,7 @@ async function renderTop() {
   const r = entries;
   entries = entries || [];
   if (!entries.length) {
-    list.append(el('li', 'empty', r ? 'No scores yet — be the first legend!' : 'The scoreboard is napping (offline).'));
+    list.append(el('li', 'empty', r ? tr('No scores yet — be the first legend!') : tr('The scoreboard is napping (offline).')));
     return;
   }
   const me = app.lastSubmit;
@@ -1317,8 +1355,8 @@ async function renderTop() {
     const li = el('li', me && me.name === en.name && me.score === en.score ? 'me' : '');
     const clan = CLANS[en.clan];
     li.append(el('span', 'nm', `${en.name}`));
-    li.append(el('span', 'meta', `${clan ? clan.short + ' · ' : ''}lvl ${en.level} · ${difficulty(en.difficulty).emoji} ⭐${en.stars || 0}${en.date ? ' · ' + String(en.date).slice(0, 10) : ''}`));
-    li.append(el('span', 'sc', Number(en.score).toLocaleString()));
+    li.append(el('span', 'meta', `${clan ? tr(clan.short) + ' · ' : ''}${tr('lvl {n}', { n: en.level })} · ${difficulty(en.difficulty).emoji} ⭐${en.stars || 0}${en.date ? ' · ' + String(en.date).slice(0, 10) : ''}`));
+    li.append(el('span', 'sc', Number(en.score).toLocaleString(locale())));
     list.append(li);
   }
 }
@@ -1377,7 +1415,7 @@ function renderSettings() {
         k.type = 'button';
         k.addEventListener('click', () => {
           k.classList.add('wait');
-          k.textContent = 'press a key…';
+          k.textContent = tr('press a key…');
           input.captureNextKey((code) => {
             const keys = s.keys[a.id] = (s.keys[a.id] || []).slice();
             if (code === 'Backspace' || code === 'Delete') keys.splice(i, 1);
@@ -1395,70 +1433,70 @@ function renderSettings() {
         });
         wrap.append(k);
       }
-      body.append(row(a.label, wrap));
+      body.append(row(tr(a.label), wrap));
     }
-    const reset = el('button', 'btn small', 'Reset to defaults');
+    const reset = el('button', 'btn small', tr('Reset to defaults'));
     reset.type = 'button';
     reset.addEventListener('click', () => { settings.resetKeys(); renderSettings(); audio.sfx('boing'); });
-    const note = el('p', 'set-wide', 'Click a key box, then press the new key (Backspace clears). Gamepads: stick/D-pad move the hero, A selects & builds, B ability/back, X upgrade, Y speed, LB/RB cycle build spots, Start pauses, Back calls the next wave.');
+    const note = el('p', 'set-wide', tr('Click a key box, then press the new key (Backspace clears). Gamepads: stick/D-pad move the hero, A selects & builds, B ability/back, X upgrade, Y speed, LB/RB cycle build spots, Start pauses, Back calls the next wave.'));
     body.append(note, reset);
   } else if (tab === 'audio') {
     const test = () => { clearTimeout(test.t); test.t = setTimeout(() => audio.sfx('meow'), 120); };
-    body.append(row('Master volume', slider('master', 0, 1, 0.05, test)));
-    body.append(row('Music volume', slider('music', 0, 1, 0.05)));
-    body.append(row('Sound effects volume', slider('sfx', 0, 1, 0.05, test)));
-    body.append(row('Mute everything', checkbox('muted', () => { $('btn-mute').textContent = settings.get().muted ? '🔇' : '🔊'; })));
+    body.append(row(tr('Master volume'), slider('master', 0, 1, 0.05, test)));
+    body.append(row(tr('Music volume'), slider('music', 0, 1, 0.05)));
+    body.append(row(tr('Sound effects volume'), slider('sfx', 0, 1, 0.05, test)));
+    body.append(row(tr('Mute everything'), checkbox('muted', () => { $('btn-mute').textContent = settings.get().muted ? '🔇' : '🔊'; })));
   } else if (tab === 'look') {
     const sw = el('div', 'swatches');
     for (const th of settings.THEMES) {
-      const b = el('button', 'swatch' + (s.theme === th.id ? ' active' : ''), th.name);
+      const b = el('button', 'swatch' + (s.theme === th.id ? ' active' : ''), tr(th.name));
       b.type = 'button';
       b.style.background = th.swatch;
       b.addEventListener('click', () => { settings.set('theme', th.id); settings.applyLook(); renderSettings(); audio.sfx('pop'); });
       sw.append(b);
     }
-    body.append(row('Theme', sw));
+    body.append(row(tr('Theme'), sw));
     const acc = el('div', 'keys');
     const col = el('input');
     col.type = 'color';
     col.value = s.accent || '#ff7b1c';
     col.addEventListener('input', () => { settings.set('accent', col.value); settings.applyLook(); });
-    const clr = el('button', 'btn small', 'Theme default');
+    const clr = el('button', 'btn small', tr('Theme default'));
     clr.type = 'button';
     clr.addEventListener('click', () => { settings.set('accent', ''); settings.applyLook(); renderSettings(); });
     acc.append(col, clr);
-    body.append(row('Accent colour', acc));
-    body.append(row('Interface size', slider('uiScale', 0.7, 1.6, 0.05, () => { settings.applyLook(); placeMenus(); })));
-    body.append(row('Graphics quality', select('quality', [['low', 'Low (fast)'], ['medium', 'Medium'], ['high', 'High (crisp on 4K)']], resize)));
-    body.append(row('Reduce motion', checkbox('reduceMotion', () => settings.applyLook())));
-    body.append(row('Screen shake', checkbox('shake')));
-    body.append(row('Show FPS', checkbox('showFps')));
+    body.append(row(tr('Accent colour'), acc));
+    body.append(row(tr('Interface size'), slider('uiScale', 0.7, 1.6, 0.05, () => { settings.applyLook(); placeMenus(); })));
+    body.append(row(tr('Graphics quality'), select('quality', [['low', tr('Low (fast)')], ['medium', tr('Medium')], ['high', tr('High (crisp on 4K)')]], resize)));
+    body.append(row(tr('Reduce motion'), checkbox('reduceMotion', () => settings.applyLook())));
+    body.append(row(tr('Screen shake'), checkbox('shake')));
+    body.append(row(tr('Show FPS'), checkbox('showFps')));
   } else if (tab === 'game') {
-    body.append(row('Default difficulty', select('difficulty', DIFFICULTIES.map((d) => [d.id, `${d.emoji} ${d.name}`]))));
-    body.append(row('Auto-call waves when the field is clear', checkbox('autoWaves')));
-    body.append(row('Confirm before selling', checkbox('confirmSell')));
-    body.append(row('Play cutscenes', checkbox('cutscenes')));
-    body.append(row('Gamepad support', checkbox('gamepad')));
+    body.append(row(tr('Default difficulty'), select('difficulty', DIFFICULTIES.map((d) => [d.id, `${d.emoji} ${tr(d.name)}`]))));
+    body.append(row(tr('Auto-call waves when the field is clear'), checkbox('autoWaves')));
+    body.append(row(tr('Confirm before selling'), checkbox('confirmSell')));
+    body.append(row(tr('Play cutscenes'), checkbox('cutscenes')));
+    body.append(row(tr('Gamepad support'), checkbox('gamepad')));
   } else if (tab === 'profile') {
     const p = profile.get();
     const name = el('input');
     name.maxLength = 16;
     name.value = p.name || '';
     name.addEventListener('change', () => { p.name = name.value.trim().slice(0, 16); profile.save(); });
-    body.append(row('Commander name', name));
+    body.append(row(tr('Commander name'), name));
     const clan = el('select');
-    for (const id of CLAN_IDS) { const o = el('option', '', CLANS[id].name); o.value = id; clan.append(o); }
+    for (const id of CLAN_IDS) { const o = el('option', '', tr(CLANS[id].name)); o.value = id; clan.append(o); }
     clan.value = p.clan || 'tabby';
     clan.addEventListener('change', () => { p.clan = clan.value; profile.save(); });
-    body.append(row('Clan', clan));
-    body.append(el('p', 'set-wide', `${profile.rankTitle()} (rank ${profile.rank()}) · ${p.xp} XP · stamina ${p.stamina} · strength ${p.strength} · ${p.wins} wins / ${p.losses} losses · best run ${(p.bestRun || 0).toLocaleString()} · ⭐ ${profile.totalStars()}`));
-    const replay = el('button', 'btn small', '🎬 Replay the intro');
+    body.append(row(tr('Clan'), clan));
+    body.append(el('p', 'set-wide', `${rankLine()} · ${p.xp} XP · ${tr('stamina {a} · strength {b} · {wins} wins / {losses} losses · best run {best}', { a: p.stamina, b: p.strength, wins: p.wins, losses: p.losses, best: (p.bestRun || 0).toLocaleString(locale()) })} · ⭐ ${profile.totalStars()}`));
+    const replay = el('button', 'btn small', '🎬 ' + tr('Replay the intro'));
     replay.type = 'button';
     replay.addEventListener('click', () => {
       if (app.mode === 'play') return;
       playCutscenes([scriptFor('intro', 1, profile.get())], () => { toTitle(); });
     });
-    const reset = el('button', 'btn small', '🗑️ Reset all progress');
+    const reset = el('button', 'btn small', '🗑️ ' + tr('Reset all progress'));
     reset.type = 'button';
     reset.addEventListener('click', () => {
       if (reset.dataset.armed) {
@@ -1468,7 +1506,7 @@ function renderSettings() {
         renderSettings();
       } else {
         reset.dataset.armed = '1';
-        reset.textContent = 'Really? Click again to erase everything';
+        reset.textContent = tr('Really? Click again to erase everything');
       }
     });
     const rowb = el('div', 'row');
@@ -1484,20 +1522,20 @@ function renderHowto() {
   if (root.dataset.done) { drawHowtoArt(root); return; }
   root.dataset.done = '1';
   root.textContent = '';
-  root.append(el('h1', '', '📖 How to play'));
+  root.append(el('h1', '', '📖 ' + tr('How to play')));
   const p1 = el('p');
-  p1.textContent = 'The big cats want your castle\'s cushions. Invaders march along the road from the left; stop them before they reach the cardboard fortress on the right. Each one that gets through costs lives — lose them all and it\'s nap time for your kingdom.';
+  p1.textContent = tr('The big cats want your castle\'s cushions. Invaders march along the road from the left; stop them before they reach the cardboard fortress on the right. Each one that gets through costs lives — lose them all and it\'s nap time for your kingdom.');
   root.append(p1);
   const ul = el('ul');
   const tips = [
-    'Click / tap an empty stone pad to build a tower. Click a tower to upgrade or sell it.',
-    'Click / tap anywhere else to send your hero there. Press Space (or the 🐾 button) for Claw Fury.',
-    'Call the next wave early (N / ⚔️ button) for bonus fish.',
-    'Your clan\'s towers hit 15% harder. Winning levels earns XP, stamina (more lives and hero health) and strength (hero damage).',
-    'Bosses come every few levels; true bosses at 10, 20 and 30, and the MEGA boss at level 40.',
-    'Keyboard: Q/E or Tab cycle build spots, 1–8 build, U upgrade, X sell, F speed, P/Esc pause. Everything can be rebound in Settings. Gamepads work too.',
+    tr('Click / tap an empty stone pad to build a tower. Click a tower to upgrade or sell it.'),
+    tr('Click / tap anywhere else to send your hero there. Press Space (or the 🐾 button) for Claw Fury.'),
+    tr('Call the next wave early (N / ⚔️ button) for bonus fish.'),
+    tr('Your clan\'s towers hit 15% harder. Winning levels earns XP, stamina (more lives and hero health) and strength (hero damage).'),
+    tr('Bosses come every few levels; true bosses at 10, 20 and 30, and the MEGA boss at level 40.'),
+    tr('Keyboard: Q/E or Tab cycle build spots, 1–8 build, U upgrade, X sell, F speed, P/Esc pause. Everything can be rebound in Settings. Gamepads work too.'),
   ];
-  for (const t of tips) ul.append(el('li', '', t));
+  for (const tip of tips) ul.append(el('li', '', tip));
   root.append(ul);
   const section = (title, items) => {
     root.append(el('h2', '', title));
@@ -1513,11 +1551,11 @@ function renderHowto() {
     }
     root.append(cols);
   };
-  section('Your clans (towers)', TOWER_ORDER.map((c) => ({ key: 'clan:' + c, name: `${CLANS[c].name}`, text: `${CLANS[c].blurb} Joins at level ${TOWERS[c].unlock}.` })));
-  section('Invaders', ENEMY_ORDER.map((id) => ({ key: 'enemy:' + id, name: ENEMIES[id].name, text: enemyBlurb(ENEMIES[id]) })));
-  section('Big-cat bosses', Object.keys(BOSSES).map((id) => ({ key: 'boss:' + id, name: BOSSES[id].name, text: `${BOSSES[id].title} — ${BOSSES[id].kind === 'mega' ? 'MEGA BOSS' : BOSSES[id].kind === 'boss' ? 'Boss' : 'Mini boss'}.` })));
+  section(tr('Your clans (towers)'), TOWER_ORDER.map((c) => ({ key: 'clan:' + c, name: tr(CLANS[c].name), text: `${tr(CLANS[c].blurb)} ${tr('Joins at level {n}.', { n: TOWERS[c].unlock })}` })));
+  section(tr('Invaders'), ENEMY_ORDER.map((id) => ({ key: 'enemy:' + id, name: tr(ENEMIES[id].name), text: enemyBlurb(ENEMIES[id]) })));
+  section(tr('Big-cat bosses'), Object.keys(BOSSES).map((id) => ({ key: 'boss:' + id, name: tr(BOSSES[id].name), text: `${tr(BOSSES[id].title)} — ${BOSSES[id].kind === 'mega' ? tr('MEGA BOSS') : BOSSES[id].kind === 'boss' ? tr('Boss') : tr('Mini boss')}.` })));
   const r = el('div', 'row');
-  const b = el('button', 'btn primary', '← Back');
+  const b = el('button', 'btn primary', '← ' + tr('Back'));
   b.dataset.act = 'back';
   r.append(b);
   root.append(r);
@@ -1527,11 +1565,11 @@ function renderHowto() {
 function enemyBlurb(d) {
   const bits = [`❤️ ${d.hp}`, `👟 ${d.speed}`];
   if (d.armor) bits.push(`🛡️ ${Math.round(d.armor * 100)}%`);
-  if (d.flying) bits.push('🎈 flies');
-  if (d.dodge) bits.push('🥋 dodges');
-  if (d.healer) bits.push('💖 heals friends');
-  if (d.splits) bits.push('🧻 unravels into kittens');
-  bits.push(`from level ${d.from}`);
+  if (d.flying) bits.push('🎈 ' + tr('flies'));
+  if (d.dodge) bits.push('🥋 ' + tr('dodges'));
+  if (d.healer) bits.push('💖 ' + tr('heals friends'));
+  if (d.splits) bits.push('🧻 ' + tr('unravels into kittens'));
+  bits.push(tr('from level {n}', { n: d.from }));
   return bits.join(' · ');
 }
 
@@ -1554,5 +1592,5 @@ canvas.tabIndex = -1;
 
 boot().catch((err) => {
   console.error(err);
-  $('loading').textContent = 'Oops, the cats knocked something over. Please reload.';
+  $('loading').textContent = tr('Oops, the cats knocked something over. Please reload.');
 });

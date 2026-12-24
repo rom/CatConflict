@@ -2,6 +2,7 @@
 // progress through the forty levels (stars per difficulty).
 
 import { LEVELS } from './config.js';
+import { N_ } from './i18n.js';
 
 const KEY = 'catconflict.profile.v1';
 
@@ -39,7 +40,7 @@ export function rank(xp = get().xp) {
   return Math.floor(Math.sqrt(xp / 120)) + 1;
 }
 
-const TITLES = ['Kitten Cadet', 'Yarn Private', 'Whisker Corporal', 'Scratch Sergeant', 'Pounce Lieutenant', 'Purr Captain', 'Major Meowser', 'Colonel Clawsome', 'Brigadier Fluff', 'General Floof', 'Field Marshal Mittens', 'Supreme Cat Commander'];
+const TITLES = [N_('Kitten Cadet'), N_('Yarn Private'), N_('Whisker Corporal'), N_('Scratch Sergeant'), N_('Pounce Lieutenant'), N_('Purr Captain'), N_('Major Meowser'), N_('Colonel Clawsome'), N_('Brigadier Fluff'), N_('General Floof'), N_('Field Marshal Mittens'), N_('Supreme Cat Commander')];
 export function rankTitle(r = rank()) {
   return TITLES[Math.min(TITLES.length - 1, Math.floor((r - 1) / 2))];
 }

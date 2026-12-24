@@ -1,33 +1,36 @@
 // Player settings (keys, audio, look, gameplay) kept in localStorage.
 
+import { t, N_ } from './i18n.js';
+
 const KEY = 'catconflict.settings.v1';
 
 export const ACTIONS = [
-  { id: 'up', label: 'Move hero up', def: ['ArrowUp', 'KeyW'] },
-  { id: 'down', label: 'Move hero down', def: ['ArrowDown', 'KeyS'] },
-  { id: 'left', label: 'Move hero left', def: ['ArrowLeft', 'KeyA'] },
-  { id: 'right', label: 'Move hero right', def: ['ArrowRight', 'KeyD'] },
-  { id: 'ability', label: 'Hero ability (Claw Fury)', def: ['Space'] },
-  { id: 'wave', label: 'Next wave', def: ['KeyN'] },
-  { id: 'speed', label: 'Game speed', def: ['KeyF'] },
-  { id: 'pause', label: 'Pause', def: ['KeyP', 'Escape'] },
-  { id: 'prevSpot', label: 'Previous build spot', def: ['KeyQ'] },
-  { id: 'nextSpot', label: 'Next build spot', def: ['KeyE', 'Tab'] },
-  { id: 'upgrade', label: 'Upgrade tower', def: ['KeyU'] },
-  { id: 'sell', label: 'Sell tower', def: ['KeyX'] },
-  { id: 'tower1', label: 'Build Tabby', def: ['Digit1'] },
-  { id: 'tower2', label: 'Build Grey', def: ['Digit2'] },
-  { id: 'tower3', label: 'Build Ginger', def: ['Digit3'] },
-  { id: 'tower4', label: 'Build Black', def: ['Digit4'] },
-  { id: 'tower5', label: 'Build White', def: ['Digit5'] },
-  { id: 'tower6', label: 'Build Iron', def: ['Digit6'] },
-  { id: 'tower7', label: 'Build Egyptian', def: ['Digit7'] },
-  { id: 'tower8', label: 'Build Calico', def: ['Digit8'] },
-  { id: 'mute', label: 'Mute', def: ['KeyM'] },
-  { id: 'fullscreen', label: 'Fullscreen', def: ['F11', 'KeyG'] },
+  { id: 'up', label: N_('Move hero up'), def: ['ArrowUp', 'KeyW'] },
+  { id: 'down', label: N_('Move hero down'), def: ['ArrowDown', 'KeyS'] },
+  { id: 'left', label: N_('Move hero left'), def: ['ArrowLeft', 'KeyA'] },
+  { id: 'right', label: N_('Move hero right'), def: ['ArrowRight', 'KeyD'] },
+  { id: 'ability', label: N_('Hero ability (Claw Fury)'), def: ['Space'] },
+  { id: 'wave', label: N_('Next wave'), def: ['KeyN'] },
+  { id: 'speed', label: N_('Game speed'), def: ['KeyF'] },
+  { id: 'pause', label: N_('Pause'), def: ['KeyP', 'Escape'] },
+  { id: 'prevSpot', label: N_('Previous build spot'), def: ['KeyQ'] },
+  { id: 'nextSpot', label: N_('Next build spot'), def: ['KeyE', 'Tab'] },
+  { id: 'upgrade', label: N_('Upgrade tower'), def: ['KeyU'] },
+  { id: 'sell', label: N_('Sell tower'), def: ['KeyX'] },
+  { id: 'tower1', label: N_('Build Tabby'), def: ['Digit1'] },
+  { id: 'tower2', label: N_('Build Grey'), def: ['Digit2'] },
+  { id: 'tower3', label: N_('Build Ginger'), def: ['Digit3'] },
+  { id: 'tower4', label: N_('Build Black'), def: ['Digit4'] },
+  { id: 'tower5', label: N_('Build White'), def: ['Digit5'] },
+  { id: 'tower6', label: N_('Build Iron'), def: ['Digit6'] },
+  { id: 'tower7', label: N_('Build Egyptian'), def: ['Digit7'] },
+  { id: 'tower8', label: N_('Build Calico'), def: ['Digit8'] },
+  { id: 'mute', label: N_('Mute'), def: ['KeyM'] },
+  { id: 'fullscreen', label: N_('Fullscreen'), def: ['F11', 'KeyG'] },
 ];
 
 const DEFAULTS = {
+  lang: '', // en | sv | '' = as the browser
   keys: Object.fromEntries(ACTIONS.map((a) => [a.id, a.def.slice()])),
   master: 0.9, music: 0.7, sfx: 0.8, muted: false,
   theme: null, accent: '', uiScale: 1, quality: 'high', reduceMotion: false, showFps: false, shake: true,
@@ -74,16 +77,17 @@ export function actionFor(code) {
 
 export function keyName(code) {
   if (!code) return '—';
-  return code.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '').replace('Escape', 'Esc').replace('Space', 'Space');
+  const named = { ArrowUp: t('Up'), ArrowDown: t('Down'), ArrowLeft: t('Left'), ArrowRight: t('Right'), Space: t('Space'), Escape: 'Esc' };
+  return named[code] || code.replace(/^Key/, '').replace(/^Digit/, '');
 }
 
 export const THEMES = [
-  { id: 'classic', name: 'Classic', swatch: 'linear-gradient(135deg,#fff6e5 50%,#ff7b1c 50%)' },
-  { id: 'midnight', name: 'Midnight', swatch: 'linear-gradient(135deg,#1d2340 50%,#7a5cff 50%)' },
-  { id: 'candy', name: 'Candy', swatch: 'linear-gradient(135deg,#fff0f8 50%,#ff5fa2 50%)' },
-  { id: 'desert', name: 'Desert', swatch: 'linear-gradient(135deg,#fbf0d6 50%,#1f5fa8 50%)' },
-  { id: 'jungle', name: 'Jungle', swatch: 'linear-gradient(135deg,#eef8e0 50%,#f08a24 50%)' },
-  { id: 'high-contrast', name: 'High contrast', swatch: 'linear-gradient(135deg,#000 50%,#ffe600 50%)' },
+  { id: 'classic', name: N_('Classic'), swatch: 'linear-gradient(135deg,#fff6e5 50%,#ff7b1c 50%)' },
+  { id: 'midnight', name: N_('Midnight'), swatch: 'linear-gradient(135deg,#1d2340 50%,#7a5cff 50%)' },
+  { id: 'candy', name: N_('Candy'), swatch: 'linear-gradient(135deg,#fff0f8 50%,#ff5fa2 50%)' },
+  { id: 'desert', name: N_('Desert'), swatch: 'linear-gradient(135deg,#fbf0d6 50%,#1f5fa8 50%)' },
+  { id: 'jungle', name: N_('Jungle'), swatch: 'linear-gradient(135deg,#eef8e0 50%,#f08a24 50%)' },
+  { id: 'high-contrast', name: N_('High contrast'), swatch: 'linear-gradient(135deg,#000 50%,#ffe600 50%)' },
 ];
 
 /** Apply theme, accent colour, UI scale and motion settings to the document. */

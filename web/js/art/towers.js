@@ -1,6 +1,7 @@
 // Towers: a structure per clan that gets grander with each upgrade, with
 // the clan's cat standing on top and acting (throwing, casting, cheering).
 
+import { t as tr } from '../i18n.js';
 import { drawCat } from './cats.js';
 import { CLANS } from '../roster.js';
 import { shade, ellipse, roundRect, linear, radial, star, alpha } from './paint.js';
@@ -254,7 +255,7 @@ export function drawTower(ctx, tw, t, opts = {}) {
         ctx.fillStyle = '#fff';
         ctx.font = '10px "Lilita One", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('MILK', 0, top + ph * 0.45 + 7);
+        ctx.fillText(tr('MILK'), 0, top + ph * 0.45 + 7);
       } else {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-26, top, 52, ph + 2);
@@ -266,7 +267,7 @@ export function drawTower(ctx, tw, t, opts = {}) {
         ctx.fillStyle = '#fff';
         ctx.font = '11px "Lilita One", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('MOO-ILK', 0, top + 21);
+        ctx.fillText(tr('MOO-ILK'), 0, top + 21);
       }
       // frosty drips
       ctx.fillStyle = 'rgba(200,235,255,0.9)';
