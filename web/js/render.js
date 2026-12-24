@@ -2,6 +2,7 @@
 // towers, guards, the hero, invaders (from a sprite cache), projectiles and
 // effects, sorted by depth. Also turns simulation events into effects.
 
+import { t as tr, lang } from './i18n.js';
 import { W, H } from './config.js';
 import { drawCat, prepare } from './art/cats.js';
 import { paintBackground, drawAmbient, drawCastle, drawPad } from './art/scenery.js';
@@ -108,7 +109,7 @@ export class Renderer {
   }
 
   background(lv) {
-    const key = lv.n + ':' + this.canvas.width + 'x' + this.canvas.height;
+    const key = lv.n + ':' + this.canvas.width + 'x' + this.canvas.height + ':' + lang();
     if (this.bgKey === key) return this.bg;
     const w = Math.ceil(W * this.scale), h = Math.ceil(H * this.scale);
     const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -138,10 +139,10 @@ export class Renderer {
         break;
       case 'hit':
         fx.burst(ev.x, ev.y, 4, ev.kind === 'hex' ? ['#b388ff', '#e0c3ff'] : ev.armor ? ['#ddd', '#ffe066'] : ['#ff8fab', '#ffffff'], { speed: 90, size: 2.5, life: 0.35 });
-        if (ev.armor) fx.add({ kind: 'text', x: ev.x, y: ev.y - 10, vx: 0, vy: -30, life: 0.6, text: 'CLANG', c: '#dfe6ee', size: 12 });
+        if (ev.armor) fx.add({ kind: 'text', x: ev.x, y: ev.y - 10, vx: 0, vy: -30, life: 0.6, text: tr('CLANG'), c: '#dfe6ee', size: 12 });
         break;
       case 'dodge':
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 50, vx: 0, vy: -40, life: 0.8, text: 'Miss! Hi-yah!', c: '#ffffff', size: 14 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 50, vx: 0, vy: -40, life: 0.8, text: tr('Miss! Hi-yah!'), c: '#ffffff', size: 14 });
         break;
       case 'sunbeam':
         fx.add({ kind: 'sunbeam', x: ev.x, y: ev.y, life: 0.6 });
@@ -151,19 +152,19 @@ export class Renderer {
         break;
       case 'confetti':
         fx.burst(ev.x, ev.y - 30, 26, ['#ff5fa2', '#ffe066', '#5ec8ff', '#7dff7a', '#ffffff'], { speed: 200, size: 4, life: 1.1, kind: 'confetti', g: 160 });
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 70, vx: 0, vy: -30, life: 0.9, text: 'PARTY!', c: '#ff5fa2', size: 16 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 70, vx: 0, vy: -30, life: 0.9, text: tr('PARTY!'), c: '#ff5fa2', size: 16 });
         break;
       case 'ability':
         fx.add({ kind: 'ring', x: ev.x, y: ev.y, life: 0.7, r: ev.r, c: '#ffd23f' });
         fx.burst(ev.x, ev.y - 30, 30, ['#ffd23f', '#ffffff', '#ff8c42'], { speed: 260, size: 4 });
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 110, vx: 0, vy: -25, life: 1.2, text: 'CLAW FURY!', c: '#ffd23f', size: 26 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 110, vx: 0, vy: -25, life: 1.2, text: tr('CLAW FURY!'), c: '#ffd23f', size: 26 });
         this.shake = 0.3;
         break;
       case 'slam':
       case 'roar':
       case 'frost':
         fx.add({ kind: 'ring', x: ev.x, y: ev.y, life: 0.9, r: ev.r, c: ev.type === 'frost' ? '#8ad1ff' : '#ff6b3d' });
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 140, vx: 0, vy: -20, life: 1.4, text: ev.type === 'slam' ? '¡BODY SLAM!' : ev.type === 'frost' ? 'BRRRR!' : 'ROOOAAARRR!', c: '#ffffff', size: 30 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 140, vx: 0, vy: -20, life: 1.4, text: ev.type === 'slam' ? tr('¡BODY SLAM!') : ev.type === 'frost' ? tr('BRRRR!') : tr('ROOOAAARRR!'), c: '#ffffff', size: 30 });
         this.shake = 0.6;
         break;
       case 'leap':
@@ -171,13 +172,13 @@ export class Renderer {
         fx.burst(ev.x, ev.y, 16, ['#c9a46c', '#e8d2a6'], { speed: 140, size: 6, kind: 'dust', g: -20, life: 0.9 });
         break;
       case 'steal':
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 120, vx: 0, vy: -30, life: 1.2, text: '-' + ev.amount + ' 🐟 Yoink!', c: '#ff6b6b', size: 18 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 120, vx: 0, vy: -30, life: 1.2, text: '-' + ev.amount + ' 🐟 ' + tr('Yoink!'), c: '#ff6b6b', size: 18 });
         break;
       case 'stealth':
         fx.burst(ev.x, ev.y - 40, 20, ['#2a2236', '#5b1d6b'], { speed: 80, size: 8, kind: 'dust', g: -30, life: 1 });
         break;
       case 'summon':
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 150, vx: 0, vy: -20, life: 1.2, text: 'TROOPS, ATTACK!', c: '#ffe066', size: 22 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 150, vx: 0, vy: -20, life: 1.2, text: tr('TROOPS, ATTACK!'), c: '#ffe066', size: 22 });
         break;
       case 'phase':
         this.flash = 0.6;
@@ -202,10 +203,10 @@ export class Renderer {
         fx.add({ kind: 'poof', x: ev.x, y: ev.y - 20, life: 0.5, r: 40 });
         break;
       case 'early':
-        fx.add({ kind: 'text', x: 120, y: 160, vx: 0, vy: -20, life: 1.5, text: 'Early bonus +' + ev.bonus + ' 🐟', c: '#ffe066', size: 22 });
+        fx.add({ kind: 'text', x: 120, y: 160, vx: 0, vy: -20, life: 1.5, text: tr('Early bonus +{n} 🐟', { n: ev.bonus }), c: '#ffe066', size: 22 });
         break;
       case 'heroDown':
-        fx.add({ kind: 'text', x: ev.x, y: ev.y - 80, vx: 0, vy: -20, life: 1.5, text: 'Ouch! Respawning…', c: '#ffffff', size: 18 });
+        fx.add({ kind: 'text', x: ev.x, y: ev.y - 80, vx: 0, vy: -20, life: 1.5, text: tr('Ouch! Respawning…'), c: '#ffffff', size: 18 });
         fx.add({ kind: 'poof', x: ev.x, y: ev.y - 20, life: 0.6, r: 40 });
         break;
       case 'melee':

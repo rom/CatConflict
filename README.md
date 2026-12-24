@@ -30,6 +30,8 @@ served by a small, hardened Go server.
 * **Top 10** lists per difficulty, a **demo mode** (also starts when idle),
   rebindable keys, gamepad support, six colour themes, accent colour,
   interface scaling, reduced motion and more in **Settings**.
+* **English and Swedish**: follows the browser, or pick a flag in the top
+  right corner.
 * **Responsive**: crisp at any resolution from phones to 4K TVs.
 * **Hardened server**: Landlock, seccomp, no capabilities, strict CSP,
   systemd sandboxing, SELinux and AppArmor policies.

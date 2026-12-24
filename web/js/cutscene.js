@@ -9,10 +9,11 @@ import { paintBackground, drawCastle } from './art/scenery.js';
 import { roundRect, outlinedText, ellipse, star } from './art/paint.js';
 import { BOSSES, CLANS, CAST, heroLook } from './roster.js';
 import { level as getLevel } from './levels.js';
+import { t } from './i18n.js';
 
 // --- scripts -----------------------------------------------------------------------
 
-function hero(clan) { return { spec: heroLook(clan), name: 'You' }; }
+function hero(clan) { return { spec: heroLook(clan), name: t('You') }; }
 
 export function scriptFor(kind, n, profile) {
   const clan = profile.clan || 'tabby';
@@ -23,45 +24,45 @@ export function scriptFor(kind, n, profile) {
     return {
       world: 1, level: 1, music: 'cutscene',
       actors: {
-        mayor: { spec: CAST.mayor, name: 'Mayor Purrkins', x: 520, y: 700, s: 1.6 },
-        granny: { spec: CAST.granny, name: 'Granny Mittens', x: 330, y: 720, s: 1.45 },
+        mayor: { spec: CAST.mayor, name: t('Mayor Purrkins'), x: 520, y: 700, s: 1.6 },
+        granny: { spec: CAST.granny, name: t('Granny Mittens'), x: 330, y: 720, s: 1.45 },
         hero: { ...HERO, x: -200, y: 730, s: 1.7 },
-        tabby: { spec: CLANS.tabby.look, name: 'Tabby', x: 1150, y: 690, s: 1.3, facing: -1 },
-        ginger: { spec: CLANS.ginger.look, name: 'Ginger', x: 1330, y: 720, s: 1.35, facing: -1 },
-        black: { spec: CLANS.black.look, name: 'Hexer', x: 1480, y: 700, s: 1.3, facing: -1 },
-        lion: { spec: BOSSES.lion.look, name: 'Emperor Lionel', x: 2100, y: 640, s: 1.05, facing: -1 },
+        tabby: { spec: CLANS.tabby.look, name: t('Tabby'), x: 1150, y: 690, s: 1.3, facing: -1 },
+        ginger: { spec: CLANS.ginger.look, name: t('Ginger'), x: 1330, y: 720, s: 1.35, facing: -1 },
+        black: { spec: CLANS.black.look, name: t('Hexer'), x: 1480, y: 700, s: 1.3, facing: -1 },
+        lion: { spec: BOSSES.lion.look, name: t('Emperor Lionel'), x: 2100, y: 640, s: 1.05, facing: -1 },
       },
       beats: [
-        { cap: 'The sleepy town of Purrington. Population: lots of cats.' },
-        { say: 'granny', text: 'Ahh, a perfect sunbeam, a soft cushion and absolutely nothing to do.', mood: 'happy' },
-        { say: 'mayor', text: 'As mayor, I declare today an official Nap Day. Like yesterday. And tomorrow.', mood: 'happy' },
-        { say: 'tabby', text: 'Hey! That windowsill is OURS, Gingers!' },
-        { say: 'ginger', text: 'Says who? Your tail? Your SILLY tail?', action: 'talk' },
-        { cap: 'Of course, the clans argued. Over sunbeams. Every. Single. Day.' },
+        { cap: t('The sleepy town of Purrington. Population: lots of cats.') },
+        { say: 'granny', text: t('Ahh, a perfect sunbeam, a soft cushion and absolutely nothing to do.'), mood: 'happy' },
+        { say: 'mayor', text: t('As mayor, I declare today an official Nap Day. Like yesterday. And tomorrow.'), mood: 'happy' },
+        { say: 'tabby', text: t('Hey! That windowsill is OURS, Gingers!') },
+        { say: 'ginger', text: t('Says who? Your tail? Your SILLY tail?'), action: 'talk' },
+        { cap: t('Of course, the clans argued. Over sunbeams. Every. Single. Day.') },
         { move: { lion: 1150 }, roar: true, shake: 1, sfx: 'roar_mega', music: 'boss' },
-        { say: 'lion', text: 'SILENCE, small fluffballs! I am EMPEROR LIONEL THE MAGNIFICENT!', action: 'roar' },
-        { say: 'lion', text: 'From today every cushion, every sunbeam and every cardboard box belongs to ME and my Grand Pride!', action: 'talk' },
-        { say: 'granny', text: 'Even... the cardboard boxes?!', mood: 'worried', action: 'hurt' },
-        { say: 'lion', text: 'ESPECIALLY the cardboard boxes. Muahaha! My army marches at dawn!', action: 'cheer' },
+        { say: 'lion', text: t('SILENCE, small fluffballs! I am EMPEROR LIONEL THE MAGNIFICENT!'), action: 'roar' },
+        { say: 'lion', text: t('From today every cushion, every sunbeam and every cardboard box belongs to ME and my Grand Pride!'), action: 'talk' },
+        { say: 'granny', text: t('Even... the cardboard boxes?!'), mood: 'worried', action: 'hurt' },
+        { say: 'lion', text: t('ESPECIALLY the cardboard boxes. Muahaha! My army marches at dawn!'), action: 'cheer' },
         { move: { lion: 2200 }, sfx: 'whoosh' },
         { move: { hero: 780 }, sfx: 'meow' },
-        { say: 'hero', text: `Not so fast. I'm ${me}, and I say the clans stop squabbling and stand TOGETHER.`, mood: 'angry' },
-        { say: 'black', text: 'Tabbies, Gingers, Greys and Hexers... side by side? That\'s bad luck. For HIM.', action: 'cast' },
-        { say: 'hero', text: 'Build towers on the stone pads, call the waves, and guard the Cushion Castle. Let\'s go!', action: 'cheer' },
+        { say: 'hero', text: t('Not so fast. I\'m {name}, and I say the clans stop squabbling and stand TOGETHER.', { name: me }), mood: 'angry' },
+        { say: 'black', text: t('Tabbies, Gingers, Greys and Hexers... side by side? That\'s bad luck. For HIM.'), action: 'cast' },
+        { say: 'hero', text: t('Build towers on the stone pads, call the waves, and guard the Cushion Castle. Let\'s go!'), action: 'cheer' },
       ],
     };
   }
   if (kind === 'world') {
     const lines = {
-      2: ['The Grand Pride retreats to the Fishmarket Docks.', 'Smells like... VICTORY. And tuna. Mostly tuna.', 'Watch for balloonists overhead, and fluffy Persians with way too much armour.'],
-      3: ['Beyond the sea lies the Desert of the Pharaoh Cats.', 'The world\'s largest litter box. Try not to think about it.', 'Mummy cats split into kittens. Call the Sphinx Sun Priests!'],
-      4: ['At last: the Savannah, home of the Grand Pride.', 'Emperor Lionel\'s palace waits behind the golden grass.', 'Chonky Sumos and Jetpack Toms ahead. Party Cats make everyone fight harder!'],
+      2: [t('The Grand Pride retreats to the Fishmarket Docks.'), t('Smells like... VICTORY. And tuna. Mostly tuna.'), t('Watch for balloonists overhead, and fluffy Persians with way too much armour.')],
+      3: [t('Beyond the sea lies the Desert of the Pharaoh Cats.'), t('The world\'s largest litter box. Try not to think about it.'), t('Mummy cats split into kittens. Call the Sphinx Sun Priests!')],
+      4: [t('At last: the Savannah, home of the Grand Pride.'), t('Emperor Lionel\'s palace waits behind the golden grass.'), t('Chonky Sumos and Jetpack Toms ahead. Party Cats make everyone fight harder!')],
     }[n];
     return {
       world: n, level: (n - 1) * 10 + 1, music: 'cutscene',
       actors: {
         hero: { ...HERO, x: -150, y: 720, s: 1.7 },
-        mate: { spec: CLANS[['tabby', 'ginger', 'egyptian', 'calico'][n - 1]].look, name: CLANS[['tabby', 'ginger', 'egyptian', 'calico'][n - 1]].short, x: 1750, y: 730, s: 1.5, facing: -1 },
+        mate: { spec: CLANS[['tabby', 'ginger', 'egyptian', 'calico'][n - 1]].look, name: t(CLANS[['tabby', 'ginger', 'egyptian', 'calico'][n - 1]].short), x: 1750, y: 730, s: 1.5, facing: -1 },
       },
       beats: [
         { cap: lines[0], move: { hero: 600, mate: 1000 } },
@@ -74,38 +75,38 @@ export function scriptFor(kind, n, profile) {
     const id = n;
     const b = BOSSES[id];
     const extra = {
-      lynx: 'I challenge thee to a duel! Also to a nap afterwards. Dueling is tiring.',
-      leopard: 'I shall regenerate faster than you can say "spotted dick". Ahem. Pardon.',
-      cheetah: 'Zoom zoom! I already finished this sentence before you started reading it.',
-      puma: 'Psst. Want to buy a fish? It\'s your fish. I took it. Five fish, please.',
-      jaguar: 'Ladies and gentlecats! In this corner... weighing 300 pounds of pure MUSCLE...',
-      panther: 'Now you see me... now you don\'t. Mwah!',
-      tiger: 'My troops are disciplined, my stripes are vertical, and my moustache is regulation!',
-      snowleopard: 'I came for the sunshine. It is SO hot here. I will now take it out on you.',
-      lion: 'So. The little commander has come all this way. Do you know what I do to cats who sit on MY cushion?',
+      lynx: t('I challenge thee to a duel! Also to a nap afterwards. Dueling is tiring.'),
+      leopard: t('I shall regenerate faster than you can say "spotted dick". Ahem. Pardon.'),
+      cheetah: t('Zoom zoom! I already finished this sentence before you started reading it.'),
+      puma: t('Psst. Want to buy a fish? It\'s your fish. I took it. Five fish, please.'),
+      jaguar: t('Ladies and gentlecats! In this corner... weighing 300 pounds of pure MUSCLE...'),
+      panther: t('Now you see me... now you don\'t. Mwah!'),
+      tiger: t('My troops are disciplined, my stripes are vertical, and my moustache is regulation!'),
+      snowleopard: t('I came for the sunshine. It is SO hot here. I will now take it out on you.'),
+      lion: t('So. The little commander has come all this way. Do you know what I do to cats who sit on MY cushion?'),
     }[id];
     const reply = {
-      lynx: 'Bring it on, Sir Tufts-a-Lot!',
-      leopard: '...Everyone, pretend you didn\'t hear that.',
-      cheetah: 'Iron Cats, warm up those laser pointers!',
-      puma: 'Guard the fish! GUARD THE FISH!',
-      jaguar: 'Spread the towers out, he body-slams anything nearby!',
-      panther: 'Keep the hexes flying. Even shadows can be cursed!',
-      tiger: 'Then we\'ll answer with splash damage. Lots of it.',
-      snowleopard: 'Get him a fan. Then get him OUT.',
-      lion: 'Share it? There are enough cushions for everyone, you big furball!',
+      lynx: t('Bring it on, Sir Tufts-a-Lot!'),
+      leopard: t('...Everyone, pretend you didn\'t hear that.'),
+      cheetah: t('Iron Cats, warm up those laser pointers!'),
+      puma: t('Guard the fish! GUARD THE FISH!'),
+      jaguar: t('Spread the towers out, he body-slams anything nearby!'),
+      panther: t('Keep the hexes flying. Even shadows can be cursed!'),
+      tiger: t('Then we\'ll answer with splash damage. Lots of it.'),
+      snowleopard: t('Get him a fan. Then get him OUT.'),
+      lion: t('Share it? There are enough cushions for everyone, you big furball!'),
     }[id];
-    const kindTxt = b.kind === 'mega' ? 'MEGA BOSS' : b.kind === 'boss' ? 'BOSS' : 'MINI BOSS';
+    const kindTxt = b.kind === 'mega' ? t('MEGA BOSS') : b.kind === 'boss' ? t('BOSS') : t('MINI BOSS');
     return {
       world: Math.min(4, Math.ceil(profile.level / 10) || 1), level: profile.level || 1, music: b.kind === 'mini' ? 'cutscene' : 'boss',
-      title: { top: kindTxt, name: b.name, sub: b.title },
+      title: { top: kindTxt, name: t(b.name), sub: t(b.title) },
       actors: {
-        boss: { spec: b.look, name: b.name, x: 2000, y: 740, s: (1.7 * (1 + (b.size - 1) * 0.6)) / b.size, facing: -1 },
+        boss: { spec: b.look, name: t(b.name), x: 2000, y: 740, s: (1.7 * (1 + (b.size - 1) * 0.6)) / b.size, facing: -1 },
         hero: { ...HERO, x: 380, y: 740, s: 1.7 },
       },
       beats: [
         { move: { boss: 1150 }, sfx: b.kind === 'mini' ? 'roar_small' : 'roar_big', shake: b.kind === 'mini' ? 0.3 : 0.8, showTitle: true },
-        { say: 'boss', text: b.quote, action: 'roar' },
+        { say: 'boss', text: t(b.quote), action: 'roar' },
         { say: 'boss', text: extra, action: 'talk' },
         { say: 'hero', text: reply, mood: 'angry', action: 'cheer' },
       ],
@@ -115,20 +116,20 @@ export function scriptFor(kind, n, profile) {
     return {
       world: 4, level: 40, music: 'credits',
       actors: {
-        lion: { spec: BOSSES.lion.look, name: 'Lionel', x: 1050, y: 720, s: 0.75, facing: -1 },
+        lion: { spec: BOSSES.lion.look, name: t('Lionel'), x: 1050, y: 720, s: 0.75, facing: -1 },
         hero: { ...HERO, x: 520, y: 740, s: 1.7 },
-        mayor: { spec: CAST.mayor, name: 'Mayor Purrkins', x: -200, y: 760, s: 1.4 },
-        granny: { spec: CAST.granny, name: 'Granny Mittens', x: -300, y: 770, s: 1.3 },
-        calico: { spec: CLANS.calico.look, name: 'Party Cat', x: 1900, y: 760, s: 1.3, facing: -1 },
+        mayor: { spec: CAST.mayor, name: t('Mayor Purrkins'), x: -200, y: 760, s: 1.4 },
+        granny: { spec: CAST.granny, name: t('Granny Mittens'), x: -300, y: 770, s: 1.3 },
+        calico: { spec: CLANS.calico.look, name: t('Party Cat'), x: 1900, y: 760, s: 1.3, facing: -1 },
       },
       beats: [
-        { say: 'lion', text: 'Fine. FINE! You win. I just... wanted a cushion big enough for a lion.', mood: 'worried', action: 'dizzy' },
-        { say: 'lion', text: 'Nobody ever invited me to Nap Day. *sniff*', mood: 'worried' },
-        { move: { mayor: 300, granny: 160 }, say: 'granny', text: 'Oh, you poor big kitty. Come here. Granny has a very large cushion.', mood: 'happy' },
-        { say: 'mayor', text: 'By mayoral decree: Lionel is invited to Nap Day. Forever.', mood: 'happy' },
-        { move: { calico: 1350 }, sfx: 'party_horn', confetti: true, say: 'calico', text: 'PARTY! Everybody nap! I mean... PARTY, then nap!', action: 'cheer' },
-        { say: 'hero', text: 'Clans together, cushions for all. Mission accomplished.', action: 'cheer', confetti: true },
-        { cap: 'THE END. Thank you for playing Cat Conflict!', confetti: true, sfx: 'victory' },
+        { say: 'lion', text: t('Fine. FINE! You win. I just... wanted a cushion big enough for a lion.'), mood: 'worried', action: 'dizzy' },
+        { say: 'lion', text: t('Nobody ever invited me to Nap Day. *sniff*'), mood: 'worried' },
+        { move: { mayor: 300, granny: 160 }, say: 'granny', text: t('Oh, you poor big kitty. Come here. Granny has a very large cushion.'), mood: 'happy' },
+        { say: 'mayor', text: t('By mayoral decree: Lionel is invited to Nap Day. Forever.'), mood: 'happy' },
+        { move: { calico: 1350 }, sfx: 'party_horn', confetti: true, say: 'calico', text: t('PARTY! Everybody nap! I mean... PARTY, then nap!'), action: 'cheer' },
+        { say: 'hero', text: t('Clans together, cushions for all. Mission accomplished.'), action: 'cheer', confetti: true },
+        { cap: t('THE END. Thank you for playing Cat Conflict!'), confetti: true, sfx: 'victory' },
       ],
     };
   }

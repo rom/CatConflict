@@ -282,3 +282,19 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 /* long panels scroll inside, with their buttons kept in view */
 .panel > .row:last-child { position: sticky; bottom: -1.2rem; background: var(--panel); padding: 0.5rem 0 0.2rem; margin-bottom: -0.2rem; z-index: 1; }
 .set-row label { min-width: 8rem; }
+
+/* --- room for the language flags (css/flags.css) in the top right corner --- */
+/* A panel too wide to stay beside the flags starts below them. */
+.panel { --width: 44rem; --flags: clamp(0px, (var(--width) + 176px - 100vw) * 1000, max(0px, 54px - 1rem)); margin-top: var(--flags); max-height: min(94vh, calc(100vh - 2rem - var(--flags))); }
+.panel.wide { --width: 64rem; }
+.panel.narrow { --width: 30rem; }
+.profile-chip { right: max(1rem, 92px); }
+.hud.with-flags .hud-top { right: 92px; }
+@media (max-width: 760px) and (min-height: 521px) {
+  #scr-title { padding-top: 5.8rem; }
+  .hud.with-flags .hud-top { top: 52px; right: max(0.5rem, env(safe-area-inset-right)); }
+  .hud.with-flags .bossbar { top: calc(52px + 3.1rem); }
+}
+@media (max-height: 520px) {
+  .panel, .panel.wide, .panel.narrow { margin-top: 0; max-height: 94vh; max-width: calc(100vw - 184px); }
+}

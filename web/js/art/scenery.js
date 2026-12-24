@@ -3,6 +3,7 @@
 // per screen size) into an offscreen canvas; only small animated details
 // are drawn every frame.
 
+import { t as tr } from '../i18n.js';
 import { W, H } from '../config.js';
 import { shade, alpha, ellipse, roundRect, radial, linear, hash, star } from './paint.js';
 import { rng } from '../rng.js';
@@ -243,7 +244,7 @@ function roads(ctx, lv) {
   // the entrance: a scrappy gang sign where the invaders come in
   for (const road of lv.roads) {
     const p = road.points.find((q) => q.x > 20) || road.points[0];
-    signpost(ctx, Math.max(40, p.x + 20), p.y - 62, 'PRIDE →', '#7a2e1a');
+    signpost(ctx, Math.max(40, p.x + 20), p.y - 62, tr('PRIDE →'), '#7a2e1a');
   }
 }
 
@@ -485,7 +486,7 @@ function drawProp(ctx, p, world) {
       ctx.fill();
       ctx.fillStyle = '#5a2418';
       ctx.font = '12px "Lilita One", sans-serif';
-      ctx.fillText('REX', -10, -40);
+      ctx.fillText(tr('REX'), -10, -40);
       break;
     }
     case 'laundry':
@@ -531,7 +532,7 @@ function drawProp(ctx, p, world) {
       ctx.fillStyle = '#3a6ea5';
       ctx.font = '9px "Lilita One", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('TUNA', 0, -19);
+      ctx.fillText(tr('TUNA'), 0, -19);
       break;
     case 'barrel':
       ctx.fillStyle = linear(ctx, 'barrel', -13, 0, 13, 0, [[0, '#7a4a22'], [0.45, '#b77a40'], [1, '#5a3418']]);
@@ -931,7 +932,7 @@ export function drawCastle(ctx, x, y, t, world, damage = 0) {
   ctx.fillStyle = '#5a3a1a';
   ctx.font = '11px "Lilita One", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('FRAGILE: CATS', 0, -56);
+  ctx.fillText(tr('FRAGILE: CATS'), 0, -56);
   // flag with a paw print
   const wave = Math.sin(t * 4);
   ctx.strokeStyle = '#5a3a1a';
